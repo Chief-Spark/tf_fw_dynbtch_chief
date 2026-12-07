@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "titulo": "Estadística de Resultados",
+  "encabezados": {
+    "cantidad": "Cantidad de Registros",
+    "porcentaje": "%"
+  },
+  "tabla": [
+    {"clave": "REG_RECIBIDOS",   "etiqueta": "Registros recibidos del cliente", "base": null, "estilo": "normal"},
+    {"clave": "DOC_REPETIDOS",   "etiqueta": "Documentos de identidad repetidos", "base": "REG_RECIBIDOS", "estilo": "normal"},
+    {"clave": "REG_PROCESADOS",  "etiqueta": "Registros procesados", "base": "REG_RECIBIDOS", "estilo": "procesados"},
+    {"clave": "TIPO_1",          "etiqueta": "Registros con tipo CC (con datos)", "base": "REG_PROCESADOS", "estilo": "normal"},
+    {"clave": "TIPO_4",          "etiqueta": "Registros con identificación tipo CE (con datos)", "base": "REG_PROCESADOS", "estilo": "normal"},
+    {"clave": "TIPO_2",          "etiqueta": "Registros con identificación tipo NIT (con datos)", "base": "REG_PROCESADOS", "estilo": "normal"},
+    {"clave": "TIPO_3",          "etiqueta": "Registros con identificación tipo NIT de Extranjería (con datos)", "base": "REG_PROCESADOS", "estilo": "normal"},
+    {"clave": "REG_VALIDOS",     "etiqueta": "Registros con validación correcta", "base": "REG_PROCESADOS", "estilo": "validos"},
+    {"clave": "REG_SIN_DATOS",   "etiqueta": "Registros sin datos de ubicación", "base": "REG_PROCESADOS", "estilo": "sin_datos"},
+    {"clave": "REG_CON_DATOS",   "etiqueta": "Registros con datos de ubicación", "base": "REG_PROCESADOS", "estilo": "con_datos"},
+    {"clave": "CON_DIR",         "etiqueta": "Registros con direcciones", "base": "REG_CON_DATOS", "estilo": "normal"},
+    {"clave": "CON_TEL",         "etiqueta": "Registros con teléfono fijo", "base": "REG_CON_DATOS", "estilo": "normal"},
+    {"clave": "CON_EMAIL",       "etiqueta": "Registros con correo electrónico", "base": "REG_CON_DATOS", "estilo": "normal"},
+    {"clave": "CON_CEL",         "etiqueta": "Registros con número teléfono celular", "base": "REG_CON_DATOS", "estilo": "normal"},
+    {"clave": "REG_INC",         "etiqueta": "Registros con inconsistencias", "base": "REG_PROCESADOS", "estilo": "inconsistencias"},
+    {"clave": "INC_COD_04",      "etiqueta": "Identificación no existe (Tipo 7)", "base": "REG_INC", "estilo": "normal"},
+    {"clave": "INC_COD_02",      "etiqueta": "Nombre no coincide con Registraduría (Ciudadanos Colombianos)", "base": "REG_INC", "estilo": "normal"},
+    {"clave": "INC_COD_03",      "etiqueta": "NIT o Cédula de Extranjería no existe", "base": "REG_INC", "estilo": "normal"},
+    {"clave": "INC_COD_01",      "etiqueta": "Nombre no coincide con los registrados en la base de datos", "base": "REG_INC", "estilo": "normal"},
+    {"clave": "INC_COD_06",      "etiqueta": "Identificación NO vigente", "base": "REG_INC", "estilo": "normal"},
+    {"clave": "INC_FALLECIDOS", "etiqueta": "Registros de personas fallecidas", "base": "REG_INC", "estilo": "normal"},
+    {"clave": "INC_COD_05",      "etiqueta": "Sin número de identificación", "base": "REG_INC", "estilo": "normal"}
+  ],
+  "graficos": [
+    {
+      "id": "EDAD",
+      "titulo": "Distribución por edad",
+      "tipo": "torta",
+      "seccion": "EDAD",
+      "categorias": ["0-17", "18-21", "22-28", "29-35", "36-45", "46-55", "56-65", "66+"],
+      "ubicacion": [0, 0]
+    },
+    {
+      "id": "RESULTADOS",
+      "titulo": "Resultados del proceso",
+      "tipo": "torta",
+      "angulo_inicial": 90,
+      "tabla": [
+        {"clave": "REG_SIN_DATOS", "etiqueta": "Registros sin datos de ubicación"},
+        {"clave": "REG_CON_DATOS", "etiqueta": "Registros con datos de ubicación"},
+        {"clave": "REG_INC", "etiqueta": "Registros con inconsistencias"}
+      ],
+      "ubicacion": [1, 0]
+    },
+    {
+      "id": "CIUDAD_TEL1",
+      "titulo": "Distribución ciudad teléfono 1",
+      "tipo": "barras",
+      "seccion": "CIUDAD_TEL1",
+      "limite": 10,
+      "ubicacion": [1, 1]
+    },
+    {
+      "id": "GENERO",
+      "titulo": "Distribución por genero",
+      "tipo": "torta",
+      "seccion": "GENERO",
+      "ubicacion": [1, 2]
+    },
+    {
+      "id": "CIUDAD_DIR1",
+      "titulo": "Distribución ciudad dirección 1",
+      "tipo": "barras",
+      "seccion": "CIUDAD_DIR1",
+      "limite": 10,
+      "ubicacion": [2, 0]
+    },
+    {
+      "id": "CANT_DIR",
+      "titulo": "Distribución cantidad de direcciones",
+      "tipo": "barras",
+      "seccion": "CANT_DIR",
+      "cantidad_de": "direcciones",
+      "ubicacion": [2, 1]
+    },
+    {
+      "id": "CANT_TEL",
+      "titulo": "Distribución cantidad de teléfonos",
+      "tipo": "barras",
+      "seccion": "CANT_TEL",
+      "cantidad_de": "telefonos",
+      "ubicacion": [2, 2]
+    }
+  ],
+  "productos": {
+    "PP1001000001": {"graficos": true, "max_telefonos": 10, "max_direcciones": 10},
+    "PP1001000002": {"graficos": true, "max_telefonos": 3, "max_direcciones": 3},
+    "PP1001000003": {"graficos": true, "max_telefonos": 3, "max_direcciones": 3},
+    "PP1001000004": {"graficos": true, "max_telefonos": 3, "max_direcciones": 3},
+    "PP1001000005": {"graficos": true, "max_telefonos": 3, "max_direcciones": 3},
+    "PP1001000006": {"graficos": true, "max_telefonos": 3, "max_direcciones": 3},
+    "PP1001000007": {"graficos": true, "max_telefonos": 3, "max_direcciones": 3}
+  }
+}

@@ -1,0 +1,1592 @@
+{
+  "version": 1,
+  "producto": "PP1001000001",
+  "nombre_producto": "ampliado",
+  "salidas": {
+    "OUT1": {
+      "tipo_archivo": "CON_DATOS",
+      "sp": "sp_ampliado_con_datos",
+      "hoja": "Con datos ubicaci\u00f3n",
+      "total_columnas": 198,
+      "columnas": [
+        {
+          "orden": 1,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Tipo id",
+          "campo": "tipo_id",
+          "longitud": 30
+        },
+        {
+          "orden": 2,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Numero id",
+          "campo": "numero_id",
+          "longitud": 20
+        },
+        {
+          "orden": 3,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Primer apellido",
+          "campo": "primer_apellido",
+          "longitud": 100
+        },
+        {
+          "orden": 4,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Segundo apellido",
+          "campo": "segundo_apellido",
+          "longitud": 100
+        },
+        {
+          "orden": 5,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Primer nombre",
+          "campo": "primer_nombre",
+          "longitud": 100
+        },
+        {
+          "orden": 6,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Segundo nombre",
+          "campo": "segundo_nombre",
+          "longitud": 100
+        },
+        {
+          "orden": 7,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Nombre completo",
+          "campo": "nombre_completo",
+          "longitud": 200
+        },
+        {
+          "orden": 8,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Fecha expedicion",
+          "campo": "fecha_expedicion",
+          "longitud": 10
+        },
+        {
+          "orden": 9,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Ciudad expedicion",
+          "campo": "ciudad_expedicion",
+          "longitud": 100
+        },
+        {
+          "orden": 10,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Departamento expedicion",
+          "campo": "departamento_expedicion",
+          "longitud": 100
+        },
+        {
+          "orden": 11,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Genero",
+          "campo": "genero",
+          "longitud": 508
+        },
+        {
+          "orden": 12,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Rango edad",
+          "campo": "rango_edad",
+          "longitud": 25
+        },
+        {
+          "orden": 13,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "CIIU",
+          "campo": "ciiu",
+          "longitud": 20
+        },
+        {
+          "orden": 14,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Actividad economica",
+          "campo": "actividad_economica",
+          "longitud": 500
+        },
+        {
+          "orden": 15,
+          "seccion": "TELEFONOS",
+          "nombre": "Ciudad Telefono 1",
+          "campo": "ciudad_telefono_1",
+          "longitud": 30
+        },
+        {
+          "orden": 16,
+          "seccion": "TELEFONOS",
+          "nombre": "Departamento Telefono 1",
+          "campo": "departamento_telefono_1",
+          "longitud": 30
+        },
+        {
+          "orden": 17,
+          "seccion": "TELEFONOS",
+          "nombre": "Codigo DANE ciudad Telefono 1",
+          "campo": "codigo_dane_ciudad_telefono_1",
+          "longitud": 20
+        },
+        {
+          "orden": 18,
+          "seccion": "TELEFONOS",
+          "nombre": "Codigo DANE departamento Telefono 1",
+          "campo": "codigo_dane_departamento_telefono_1",
+          "longitud": 2
+        },
+        {
+          "orden": 19,
+          "seccion": "TELEFONOS",
+          "nombre": "Numero Telefono 1",
+          "campo": "numero_telefono_1",
+          "longitud": 201
+        },
+        {
+          "orden": 20,
+          "seccion": "TELEFONOS",
+          "nombre": "Tipo Telefono 1",
+          "campo": "tipo_telefono_1",
+          "longitud": 30
+        },
+        {
+          "orden": 21,
+          "seccion": "TELEFONOS",
+          "nombre": "Fecha ultima actualizacion Telefono 1",
+          "campo": "fecha_ultima_actualizacion_telefono_1",
+          "longitud": 10
+        },
+        {
+          "orden": 22,
+          "seccion": "TELEFONOS",
+          "nombre": "Numero de entidades reporta Telefono 1",
+          "campo": "numero_de_entidades_reporta_telefono_1",
+          "longitud": 11
+        },
+        {
+          "orden": 23,
+          "seccion": "TELEFONOS",
+          "nombre": "Ciudad Telefono 2",
+          "campo": "ciudad_telefono_2",
+          "longitud": 30
+        },
+        {
+          "orden": 24,
+          "seccion": "TELEFONOS",
+          "nombre": "Departamento Telefono 2",
+          "campo": "departamento_telefono_2",
+          "longitud": 30
+        },
+        {
+          "orden": 25,
+          "seccion": "TELEFONOS",
+          "nombre": "Codigo DANE ciudad Telefono 2",
+          "campo": "codigo_dane_ciudad_telefono_2",
+          "longitud": 20
+        },
+        {
+          "orden": 26,
+          "seccion": "TELEFONOS",
+          "nombre": "Codigo DANE departamento Telefono 2",
+          "campo": "codigo_dane_departamento_telefono_2",
+          "longitud": 2
+        },
+        {
+          "orden": 27,
+          "seccion": "TELEFONOS",
+          "nombre": "Numero Telefono 2",
+          "campo": "numero_telefono_2",
+          "longitud": 201
+        },
+        {
+          "orden": 28,
+          "seccion": "TELEFONOS",
+          "nombre": "Tipo Telefono 2",
+          "campo": "tipo_telefono_2",
+          "longitud": 30
+        },
+        {
+          "orden": 29,
+          "seccion": "TELEFONOS",
+          "nombre": "Fecha ultima actualizacion Telefono 2",
+          "campo": "fecha_ultima_actualizacion_telefono_2",
+          "longitud": 10
+        },
+        {
+          "orden": 30,
+          "seccion": "TELEFONOS",
+          "nombre": "Numero de entidades reporta Telefono 2",
+          "campo": "numero_de_entidades_reporta_telefono_2",
+          "longitud": 11
+        },
+        {
+          "orden": 31,
+          "seccion": "TELEFONOS",
+          "nombre": "Ciudad Telefono 3",
+          "campo": "ciudad_telefono_3",
+          "longitud": 30
+        },
+        {
+          "orden": 32,
+          "seccion": "TELEFONOS",
+          "nombre": "Departamento Telefono 3",
+          "campo": "departamento_telefono_3",
+          "longitud": 30
+        },
+        {
+          "orden": 33,
+          "seccion": "TELEFONOS",
+          "nombre": "Codigo DANE ciudad Telefono 3",
+          "campo": "codigo_dane_ciudad_telefono_3",
+          "longitud": 20
+        },
+        {
+          "orden": 34,
+          "seccion": "TELEFONOS",
+          "nombre": "Codigo DANE departamento Telefono 3",
+          "campo": "codigo_dane_departamento_telefono_3",
+          "longitud": 2
+        },
+        {
+          "orden": 35,
+          "seccion": "TELEFONOS",
+          "nombre": "Numero Telefono 3",
+          "campo": "numero_telefono_3",
+          "longitud": 201
+        },
+        {
+          "orden": 36,
+          "seccion": "TELEFONOS",
+          "nombre": "Tipo Telefono 3",
+          "campo": "tipo_telefono_3",
+          "longitud": 30
+        },
+        {
+          "orden": 37,
+          "seccion": "TELEFONOS",
+          "nombre": "Fecha ultima actualizacion Telefono 3",
+          "campo": "fecha_ultima_actualizacion_telefono_3",
+          "longitud": 10
+        },
+        {
+          "orden": 38,
+          "seccion": "TELEFONOS",
+          "nombre": "Numero de entidades reporta Telefono 3",
+          "campo": "numero_de_entidades_reporta_telefono_3",
+          "longitud": 11
+        },
+        {
+          "orden": 39,
+          "seccion": "TELEFONOS",
+          "nombre": "Ciudad Telefono 4",
+          "campo": "ciudad_telefono_4",
+          "longitud": 30
+        },
+        {
+          "orden": 40,
+          "seccion": "TELEFONOS",
+          "nombre": "Departamento Telefono 4",
+          "campo": "departamento_telefono_4",
+          "longitud": 30
+        },
+        {
+          "orden": 41,
+          "seccion": "TELEFONOS",
+          "nombre": "Codigo DANE ciudad Telefono 4",
+          "campo": "codigo_dane_ciudad_telefono_4",
+          "longitud": 20
+        },
+        {
+          "orden": 42,
+          "seccion": "TELEFONOS",
+          "nombre": "Codigo DANE departamento Telefono 4",
+          "campo": "codigo_dane_departamento_telefono_4",
+          "longitud": 2
+        },
+        {
+          "orden": 43,
+          "seccion": "TELEFONOS",
+          "nombre": "Numero Telefono 4",
+          "campo": "numero_telefono_4",
+          "longitud": 201
+        },
+        {
+          "orden": 44,
+          "seccion": "TELEFONOS",
+          "nombre": "Tipo Telefono 4",
+          "campo": "tipo_telefono_4",
+          "longitud": 30
+        },
+        {
+          "orden": 45,
+          "seccion": "TELEFONOS",
+          "nombre": "Fecha ultima actualizacion Telefono 4",
+          "campo": "fecha_ultima_actualizacion_telefono_4",
+          "longitud": 10
+        },
+        {
+          "orden": 46,
+          "seccion": "TELEFONOS",
+          "nombre": "Numero de entidades reporta Telefono 4",
+          "campo": "numero_de_entidades_reporta_telefono_4",
+          "longitud": 11
+        },
+        {
+          "orden": 47,
+          "seccion": "TELEFONOS",
+          "nombre": "Ciudad Telefono 5",
+          "campo": "ciudad_telefono_5",
+          "longitud": 30
+        },
+        {
+          "orden": 48,
+          "seccion": "TELEFONOS",
+          "nombre": "Departamento Telefono 5",
+          "campo": "departamento_telefono_5",
+          "longitud": 30
+        },
+        {
+          "orden": 49,
+          "seccion": "TELEFONOS",
+          "nombre": "Codigo DANE ciudad Telefono 5",
+          "campo": "codigo_dane_ciudad_telefono_5",
+          "longitud": 20
+        },
+        {
+          "orden": 50,
+          "seccion": "TELEFONOS",
+          "nombre": "Codigo DANE departamento Telefono 5",
+          "campo": "codigo_dane_departamento_telefono_5",
+          "longitud": 2
+        },
+        {
+          "orden": 51,
+          "seccion": "TELEFONOS",
+          "nombre": "Numero Telefono 5",
+          "campo": "numero_telefono_5",
+          "longitud": 201
+        },
+        {
+          "orden": 52,
+          "seccion": "TELEFONOS",
+          "nombre": "Tipo Telefono 5",
+          "campo": "tipo_telefono_5",
+          "longitud": 30
+        },
+        {
+          "orden": 53,
+          "seccion": "TELEFONOS",
+          "nombre": "Fecha ultima actualizacion Telefono 5",
+          "campo": "fecha_ultima_actualizacion_telefono_5",
+          "longitud": 10
+        },
+        {
+          "orden": 54,
+          "seccion": "TELEFONOS",
+          "nombre": "Numero de entidades reporta Telefono 5",
+          "campo": "numero_de_entidades_reporta_telefono_5",
+          "longitud": 11
+        },
+        {
+          "orden": 55,
+          "seccion": "TELEFONOS",
+          "nombre": "Ciudad Telefono 6",
+          "campo": "ciudad_telefono_6",
+          "longitud": 30
+        },
+        {
+          "orden": 56,
+          "seccion": "TELEFONOS",
+          "nombre": "Departamento Telefono 6",
+          "campo": "departamento_telefono_6",
+          "longitud": 30
+        },
+        {
+          "orden": 57,
+          "seccion": "TELEFONOS",
+          "nombre": "Codigo DANE ciudad Telefono 6",
+          "campo": "codigo_dane_ciudad_telefono_6",
+          "longitud": 20
+        },
+        {
+          "orden": 58,
+          "seccion": "TELEFONOS",
+          "nombre": "Codigo DANE departamento Telefono 6",
+          "campo": "codigo_dane_departamento_telefono_6",
+          "longitud": 2
+        },
+        {
+          "orden": 59,
+          "seccion": "TELEFONOS",
+          "nombre": "Numero Telefono 6",
+          "campo": "numero_telefono_6",
+          "longitud": 201
+        },
+        {
+          "orden": 60,
+          "seccion": "TELEFONOS",
+          "nombre": "Tipo Telefono 6",
+          "campo": "tipo_telefono_6",
+          "longitud": 30
+        },
+        {
+          "orden": 61,
+          "seccion": "TELEFONOS",
+          "nombre": "Fecha ultima actualizacion Telefono 6",
+          "campo": "fecha_ultima_actualizacion_telefono_6",
+          "longitud": 10
+        },
+        {
+          "orden": 62,
+          "seccion": "TELEFONOS",
+          "nombre": "Numero de entidades reporta Telefono 6",
+          "campo": "numero_de_entidades_reporta_telefono_6",
+          "longitud": 11
+        },
+        {
+          "orden": 63,
+          "seccion": "TELEFONOS",
+          "nombre": "Ciudad Telefono 7",
+          "campo": "ciudad_telefono_7",
+          "longitud": 30
+        },
+        {
+          "orden": 64,
+          "seccion": "TELEFONOS",
+          "nombre": "Departamento Telefono 7",
+          "campo": "departamento_telefono_7",
+          "longitud": 30
+        },
+        {
+          "orden": 65,
+          "seccion": "TELEFONOS",
+          "nombre": "Codigo DANE ciudad Telefono 7",
+          "campo": "codigo_dane_ciudad_telefono_7",
+          "longitud": 20
+        },
+        {
+          "orden": 66,
+          "seccion": "TELEFONOS",
+          "nombre": "Codigo DANE departamento Telefono 7",
+          "campo": "codigo_dane_departamento_telefono_7",
+          "longitud": 2
+        },
+        {
+          "orden": 67,
+          "seccion": "TELEFONOS",
+          "nombre": "Numero Telefono 7",
+          "campo": "numero_telefono_7",
+          "longitud": 201
+        },
+        {
+          "orden": 68,
+          "seccion": "TELEFONOS",
+          "nombre": "Tipo Telefono 7",
+          "campo": "tipo_telefono_7",
+          "longitud": 30
+        },
+        {
+          "orden": 69,
+          "seccion": "TELEFONOS",
+          "nombre": "Fecha ultima actualizacion Telefono 7",
+          "campo": "fecha_ultima_actualizacion_telefono_7",
+          "longitud": 10
+        },
+        {
+          "orden": 70,
+          "seccion": "TELEFONOS",
+          "nombre": "Numero de entidades reporta Telefono 7",
+          "campo": "numero_de_entidades_reporta_telefono_7",
+          "longitud": 11
+        },
+        {
+          "orden": 71,
+          "seccion": "TELEFONOS",
+          "nombre": "Ciudad Telefono 8",
+          "campo": "ciudad_telefono_8",
+          "longitud": 30
+        },
+        {
+          "orden": 72,
+          "seccion": "TELEFONOS",
+          "nombre": "Departamento Telefono 8",
+          "campo": "departamento_telefono_8",
+          "longitud": 30
+        },
+        {
+          "orden": 73,
+          "seccion": "TELEFONOS",
+          "nombre": "Codigo DANE ciudad Telefono 8",
+          "campo": "codigo_dane_ciudad_telefono_8",
+          "longitud": 20
+        },
+        {
+          "orden": 74,
+          "seccion": "TELEFONOS",
+          "nombre": "Codigo DANE departamento Telefono 8",
+          "campo": "codigo_dane_departamento_telefono_8",
+          "longitud": 2
+        },
+        {
+          "orden": 75,
+          "seccion": "TELEFONOS",
+          "nombre": "Numero Telefono 8",
+          "campo": "numero_telefono_8",
+          "longitud": 201
+        },
+        {
+          "orden": 76,
+          "seccion": "TELEFONOS",
+          "nombre": "Tipo Telefono 8",
+          "campo": "tipo_telefono_8",
+          "longitud": 30
+        },
+        {
+          "orden": 77,
+          "seccion": "TELEFONOS",
+          "nombre": "Fecha ultima actualizacion Telefono 8",
+          "campo": "fecha_ultima_actualizacion_telefono_8",
+          "longitud": 10
+        },
+        {
+          "orden": 78,
+          "seccion": "TELEFONOS",
+          "nombre": "Numero de entidades reporta Telefono 8",
+          "campo": "numero_de_entidades_reporta_telefono_8",
+          "longitud": 11
+        },
+        {
+          "orden": 79,
+          "seccion": "TELEFONOS",
+          "nombre": "Ciudad Telefono 9",
+          "campo": "ciudad_telefono_9",
+          "longitud": 30
+        },
+        {
+          "orden": 80,
+          "seccion": "TELEFONOS",
+          "nombre": "Departamento Telefono 9",
+          "campo": "departamento_telefono_9",
+          "longitud": 30
+        },
+        {
+          "orden": 81,
+          "seccion": "TELEFONOS",
+          "nombre": "Codigo DANE ciudad Telefono 9",
+          "campo": "codigo_dane_ciudad_telefono_9",
+          "longitud": 20
+        },
+        {
+          "orden": 82,
+          "seccion": "TELEFONOS",
+          "nombre": "Codigo DANE departamento Telefono 9",
+          "campo": "codigo_dane_departamento_telefono_9",
+          "longitud": 2
+        },
+        {
+          "orden": 83,
+          "seccion": "TELEFONOS",
+          "nombre": "Numero Telefono 9",
+          "campo": "numero_telefono_9",
+          "longitud": 201
+        },
+        {
+          "orden": 84,
+          "seccion": "TELEFONOS",
+          "nombre": "Tipo Telefono 9",
+          "campo": "tipo_telefono_9",
+          "longitud": 30
+        },
+        {
+          "orden": 85,
+          "seccion": "TELEFONOS",
+          "nombre": "Fecha ultima actualizacion Telefono 9",
+          "campo": "fecha_ultima_actualizacion_telefono_9",
+          "longitud": 10
+        },
+        {
+          "orden": 86,
+          "seccion": "TELEFONOS",
+          "nombre": "Numero de entidades reporta Telefono 9",
+          "campo": "numero_de_entidades_reporta_telefono_9",
+          "longitud": 11
+        },
+        {
+          "orden": 87,
+          "seccion": "TELEFONOS",
+          "nombre": "Ciudad Telefono10",
+          "campo": "ciudad_telefono10",
+          "longitud": 30
+        },
+        {
+          "orden": 88,
+          "seccion": "TELEFONOS",
+          "nombre": "Departamento Telefono10",
+          "campo": "departamento_telefono10",
+          "longitud": 30
+        },
+        {
+          "orden": 89,
+          "seccion": "TELEFONOS",
+          "nombre": "Codigo DANE ciudad Telefono10",
+          "campo": "codigo_dane_ciudad_telefono10",
+          "longitud": 20
+        },
+        {
+          "orden": 90,
+          "seccion": "TELEFONOS",
+          "nombre": "Codigo DANE departamento Telefono10",
+          "campo": "codigo_dane_departamento_telefono10",
+          "longitud": 2
+        },
+        {
+          "orden": 91,
+          "seccion": "TELEFONOS",
+          "nombre": "Numero Telefono10",
+          "campo": "numero_telefono10",
+          "longitud": 201
+        },
+        {
+          "orden": 92,
+          "seccion": "TELEFONOS",
+          "nombre": "Tipo Telefono10",
+          "campo": "tipo_telefono10",
+          "longitud": 30
+        },
+        {
+          "orden": 93,
+          "seccion": "TELEFONOS",
+          "nombre": "Fecha ultima actualizacion Telefono10",
+          "campo": "fecha_ultima_actualizacion_telefono10",
+          "longitud": 10
+        },
+        {
+          "orden": 94,
+          "seccion": "TELEFONOS",
+          "nombre": "Numero de entidades reporta Telefono10",
+          "campo": "numero_de_entidades_reporta_telefono10",
+          "longitud": 11
+        },
+        {
+          "orden": 95,
+          "seccion": "DIRECCIONES",
+          "nombre": "Ciudad Direccion 1",
+          "campo": "ciudad_direccion_1",
+          "longitud": 30
+        },
+        {
+          "orden": 96,
+          "seccion": "DIRECCIONES",
+          "nombre": "Departamento Direccion 1",
+          "campo": "departamento_direccion_1",
+          "longitud": 30
+        },
+        {
+          "orden": 97,
+          "seccion": "DIRECCIONES",
+          "nombre": "Codigo DANE ciudad Direccion 1",
+          "campo": "codigo_dane_ciudad_direccion_1",
+          "longitud": 20
+        },
+        {
+          "orden": 98,
+          "seccion": "DIRECCIONES",
+          "nombre": "Codigo DANE departamento Direccion 1",
+          "campo": "codigo_dane_departamento_direccion_1",
+          "longitud": 2
+        },
+        {
+          "orden": 99,
+          "seccion": "DIRECCIONES",
+          "nombre": "Direccion 1",
+          "campo": "direccion_1",
+          "longitud": 201
+        },
+        {
+          "orden": 100,
+          "seccion": "DIRECCIONES",
+          "nombre": "Tipo Direccion 1",
+          "campo": "tipo_direccion_1",
+          "longitud": 30
+        },
+        {
+          "orden": 101,
+          "seccion": "DIRECCIONES",
+          "nombre": "Zona 1",
+          "campo": "zona_1",
+          "longitud": 30
+        },
+        {
+          "orden": 102,
+          "seccion": "DIRECCIONES",
+          "nombre": "Estrato Direccion 1",
+          "campo": "estrato_direccion_1",
+          "longitud": 10
+        },
+        {
+          "orden": 103,
+          "seccion": "DIRECCIONES",
+          "nombre": "Fecha ultima actualizacion Direccion 1",
+          "campo": "fecha_ultima_actualizacion_direccion_1",
+          "longitud": 10
+        },
+        {
+          "orden": 104,
+          "seccion": "DIRECCIONES",
+          "nombre": "Numero de entidades reporta Direccion 1",
+          "campo": "numero_de_entidades_reporta_direccion_1",
+          "longitud": 11
+        },
+        {
+          "orden": 105,
+          "seccion": "DIRECCIONES",
+          "nombre": "Ciudad Direccion 2",
+          "campo": "ciudad_direccion_2",
+          "longitud": 30
+        },
+        {
+          "orden": 106,
+          "seccion": "DIRECCIONES",
+          "nombre": "Departamento Direccion 2",
+          "campo": "departamento_direccion_2",
+          "longitud": 30
+        },
+        {
+          "orden": 107,
+          "seccion": "DIRECCIONES",
+          "nombre": "Codigo DANE ciudad Direccion 2",
+          "campo": "codigo_dane_ciudad_direccion_2",
+          "longitud": 20
+        },
+        {
+          "orden": 108,
+          "seccion": "DIRECCIONES",
+          "nombre": "Codigo DANE departamento Direccion 2",
+          "campo": "codigo_dane_departamento_direccion_2",
+          "longitud": 2
+        },
+        {
+          "orden": 109,
+          "seccion": "DIRECCIONES",
+          "nombre": "Direccion 2",
+          "campo": "direccion_2",
+          "longitud": 201
+        },
+        {
+          "orden": 110,
+          "seccion": "DIRECCIONES",
+          "nombre": "Tipo Direccion 2",
+          "campo": "tipo_direccion_2",
+          "longitud": 30
+        },
+        {
+          "orden": 111,
+          "seccion": "DIRECCIONES",
+          "nombre": "Zona 2",
+          "campo": "zona_2",
+          "longitud": 30
+        },
+        {
+          "orden": 112,
+          "seccion": "DIRECCIONES",
+          "nombre": "Estrato Direccion 2",
+          "campo": "estrato_direccion_2",
+          "longitud": 10
+        },
+        {
+          "orden": 113,
+          "seccion": "DIRECCIONES",
+          "nombre": "Fecha ultima actualizacion Direccion 2",
+          "campo": "fecha_ultima_actualizacion_direccion_2",
+          "longitud": 10
+        },
+        {
+          "orden": 114,
+          "seccion": "DIRECCIONES",
+          "nombre": "Numero de entidades reporta Direccion 2",
+          "campo": "numero_de_entidades_reporta_direccion_2",
+          "longitud": 11
+        },
+        {
+          "orden": 115,
+          "seccion": "DIRECCIONES",
+          "nombre": "Ciudad Direccion 3",
+          "campo": "ciudad_direccion_3",
+          "longitud": 30
+        },
+        {
+          "orden": 116,
+          "seccion": "DIRECCIONES",
+          "nombre": "Departamento Direccion 3",
+          "campo": "departamento_direccion_3",
+          "longitud": 30
+        },
+        {
+          "orden": 117,
+          "seccion": "DIRECCIONES",
+          "nombre": "Codigo DANE ciudad Direccion 3",
+          "campo": "codigo_dane_ciudad_direccion_3",
+          "longitud": 20
+        },
+        {
+          "orden": 118,
+          "seccion": "DIRECCIONES",
+          "nombre": "Codigo DANE departamento Direccion 3",
+          "campo": "codigo_dane_departamento_direccion_3",
+          "longitud": 2
+        },
+        {
+          "orden": 119,
+          "seccion": "DIRECCIONES",
+          "nombre": "Direccion 3",
+          "campo": "direccion_3",
+          "longitud": 201
+        },
+        {
+          "orden": 120,
+          "seccion": "DIRECCIONES",
+          "nombre": "Tipo Direccion 3",
+          "campo": "tipo_direccion_3",
+          "longitud": 30
+        },
+        {
+          "orden": 121,
+          "seccion": "DIRECCIONES",
+          "nombre": "Zona 3",
+          "campo": "zona_3",
+          "longitud": 30
+        },
+        {
+          "orden": 122,
+          "seccion": "DIRECCIONES",
+          "nombre": "Estrato Direccion 3",
+          "campo": "estrato_direccion_3",
+          "longitud": 10
+        },
+        {
+          "orden": 123,
+          "seccion": "DIRECCIONES",
+          "nombre": "Fecha ultima actualizacion Direccion 3",
+          "campo": "fecha_ultima_actualizacion_direccion_3",
+          "longitud": 10
+        },
+        {
+          "orden": 124,
+          "seccion": "DIRECCIONES",
+          "nombre": "Numero de entidades reporta Direccion 3",
+          "campo": "numero_de_entidades_reporta_direccion_3",
+          "longitud": 11
+        },
+        {
+          "orden": 125,
+          "seccion": "DIRECCIONES",
+          "nombre": "Ciudad Direccion 4",
+          "campo": "ciudad_direccion_4",
+          "longitud": 30
+        },
+        {
+          "orden": 126,
+          "seccion": "DIRECCIONES",
+          "nombre": "Departamento Direccion 4",
+          "campo": "departamento_direccion_4",
+          "longitud": 30
+        },
+        {
+          "orden": 127,
+          "seccion": "DIRECCIONES",
+          "nombre": "Codigo DANE ciudad Direccion 4",
+          "campo": "codigo_dane_ciudad_direccion_4",
+          "longitud": 20
+        },
+        {
+          "orden": 128,
+          "seccion": "DIRECCIONES",
+          "nombre": "Codigo DANE departamento Direccion 4",
+          "campo": "codigo_dane_departamento_direccion_4",
+          "longitud": 2
+        },
+        {
+          "orden": 129,
+          "seccion": "DIRECCIONES",
+          "nombre": "Direccion 4",
+          "campo": "direccion_4",
+          "longitud": 201
+        },
+        {
+          "orden": 130,
+          "seccion": "DIRECCIONES",
+          "nombre": "Tipo Direccion 4",
+          "campo": "tipo_direccion_4",
+          "longitud": 30
+        },
+        {
+          "orden": 131,
+          "seccion": "DIRECCIONES",
+          "nombre": "Zona 4",
+          "campo": "zona_4",
+          "longitud": 30
+        },
+        {
+          "orden": 132,
+          "seccion": "DIRECCIONES",
+          "nombre": "Estrato Direccion 4",
+          "campo": "estrato_direccion_4",
+          "longitud": 10
+        },
+        {
+          "orden": 133,
+          "seccion": "DIRECCIONES",
+          "nombre": "Fecha ultima actualizacion Direccion 4",
+          "campo": "fecha_ultima_actualizacion_direccion_4",
+          "longitud": 10
+        },
+        {
+          "orden": 134,
+          "seccion": "DIRECCIONES",
+          "nombre": "Numero de entidades reporta Direccion 4",
+          "campo": "numero_de_entidades_reporta_direccion_4",
+          "longitud": 11
+        },
+        {
+          "orden": 135,
+          "seccion": "DIRECCIONES",
+          "nombre": "Ciudad Direccion 5",
+          "campo": "ciudad_direccion_5",
+          "longitud": 30
+        },
+        {
+          "orden": 136,
+          "seccion": "DIRECCIONES",
+          "nombre": "Departamento Direccion 5",
+          "campo": "departamento_direccion_5",
+          "longitud": 30
+        },
+        {
+          "orden": 137,
+          "seccion": "DIRECCIONES",
+          "nombre": "Codigo DANE ciudad Direccion 5",
+          "campo": "codigo_dane_ciudad_direccion_5",
+          "longitud": 20
+        },
+        {
+          "orden": 138,
+          "seccion": "DIRECCIONES",
+          "nombre": "Codigo DANE departamento Direccion 5",
+          "campo": "codigo_dane_departamento_direccion_5",
+          "longitud": 2
+        },
+        {
+          "orden": 139,
+          "seccion": "DIRECCIONES",
+          "nombre": "Direccion 5",
+          "campo": "direccion_5",
+          "longitud": 201
+        },
+        {
+          "orden": 140,
+          "seccion": "DIRECCIONES",
+          "nombre": "Tipo Direccion 5",
+          "campo": "tipo_direccion_5",
+          "longitud": 30
+        },
+        {
+          "orden": 141,
+          "seccion": "DIRECCIONES",
+          "nombre": "Zona 5",
+          "campo": "zona_5",
+          "longitud": 30
+        },
+        {
+          "orden": 142,
+          "seccion": "DIRECCIONES",
+          "nombre": "Estrato Direccion 5",
+          "campo": "estrato_direccion_5",
+          "longitud": 10
+        },
+        {
+          "orden": 143,
+          "seccion": "DIRECCIONES",
+          "nombre": "Fecha ultima actualizacion Direccion 5",
+          "campo": "fecha_ultima_actualizacion_direccion_5",
+          "longitud": 10
+        },
+        {
+          "orden": 144,
+          "seccion": "DIRECCIONES",
+          "nombre": "Numero de entidades reporta Direccion 5",
+          "campo": "numero_de_entidades_reporta_direccion_5",
+          "longitud": 11
+        },
+        {
+          "orden": 145,
+          "seccion": "DIRECCIONES",
+          "nombre": "Ciudad Direccion 6",
+          "campo": "ciudad_direccion_6",
+          "longitud": 30
+        },
+        {
+          "orden": 146,
+          "seccion": "DIRECCIONES",
+          "nombre": "Departamento Direccion 6",
+          "campo": "departamento_direccion_6",
+          "longitud": 30
+        },
+        {
+          "orden": 147,
+          "seccion": "DIRECCIONES",
+          "nombre": "Codigo DANE ciudad Direccion 6",
+          "campo": "codigo_dane_ciudad_direccion_6",
+          "longitud": 20
+        },
+        {
+          "orden": 148,
+          "seccion": "DIRECCIONES",
+          "nombre": "Codigo DANE departamento Direccion 6",
+          "campo": "codigo_dane_departamento_direccion_6",
+          "longitud": 2
+        },
+        {
+          "orden": 149,
+          "seccion": "DIRECCIONES",
+          "nombre": "Direccion 6",
+          "campo": "direccion_6",
+          "longitud": 201
+        },
+        {
+          "orden": 150,
+          "seccion": "DIRECCIONES",
+          "nombre": "Tipo Direccion 6",
+          "campo": "tipo_direccion_6",
+          "longitud": 30
+        },
+        {
+          "orden": 151,
+          "seccion": "DIRECCIONES",
+          "nombre": "Zona 6",
+          "campo": "zona_6",
+          "longitud": 30
+        },
+        {
+          "orden": 152,
+          "seccion": "DIRECCIONES",
+          "nombre": "Estrato Direccion 6",
+          "campo": "estrato_direccion_6",
+          "longitud": 10
+        },
+        {
+          "orden": 153,
+          "seccion": "DIRECCIONES",
+          "nombre": "Fecha ultima actualizacion Direccion 6",
+          "campo": "fecha_ultima_actualizacion_direccion_6",
+          "longitud": 10
+        },
+        {
+          "orden": 154,
+          "seccion": "DIRECCIONES",
+          "nombre": "Numero de entidades reporta Direccion 6",
+          "campo": "numero_de_entidades_reporta_direccion_6",
+          "longitud": 11
+        },
+        {
+          "orden": 155,
+          "seccion": "DIRECCIONES",
+          "nombre": "Ciudad Direccion 7",
+          "campo": "ciudad_direccion_7",
+          "longitud": 30
+        },
+        {
+          "orden": 156,
+          "seccion": "DIRECCIONES",
+          "nombre": "Departamento Direccion 7",
+          "campo": "departamento_direccion_7",
+          "longitud": 30
+        },
+        {
+          "orden": 157,
+          "seccion": "DIRECCIONES",
+          "nombre": "Codigo DANE ciudad Direccion 7",
+          "campo": "codigo_dane_ciudad_direccion_7",
+          "longitud": 20
+        },
+        {
+          "orden": 158,
+          "seccion": "DIRECCIONES",
+          "nombre": "Codigo DANE departamento Direccion 7",
+          "campo": "codigo_dane_departamento_direccion_7",
+          "longitud": 2
+        },
+        {
+          "orden": 159,
+          "seccion": "DIRECCIONES",
+          "nombre": "Direccion 7",
+          "campo": "direccion_7",
+          "longitud": 201
+        },
+        {
+          "orden": 160,
+          "seccion": "DIRECCIONES",
+          "nombre": "Tipo Direccion 7",
+          "campo": "tipo_direccion_7",
+          "longitud": 30
+        },
+        {
+          "orden": 161,
+          "seccion": "DIRECCIONES",
+          "nombre": "Zona 7",
+          "campo": "zona_7",
+          "longitud": 30
+        },
+        {
+          "orden": 162,
+          "seccion": "DIRECCIONES",
+          "nombre": "Estrato Direccion 7",
+          "campo": "estrato_direccion_7",
+          "longitud": 10
+        },
+        {
+          "orden": 163,
+          "seccion": "DIRECCIONES",
+          "nombre": "Fecha ultima actualizacion Direccion 7",
+          "campo": "fecha_ultima_actualizacion_direccion_7",
+          "longitud": 10
+        },
+        {
+          "orden": 164,
+          "seccion": "DIRECCIONES",
+          "nombre": "Numero de entidades reporta Direccion 7",
+          "campo": "numero_de_entidades_reporta_direccion_7",
+          "longitud": 11
+        },
+        {
+          "orden": 165,
+          "seccion": "DIRECCIONES",
+          "nombre": "Ciudad Direccion 8",
+          "campo": "ciudad_direccion_8",
+          "longitud": 30
+        },
+        {
+          "orden": 166,
+          "seccion": "DIRECCIONES",
+          "nombre": "Departamento Direccion 8",
+          "campo": "departamento_direccion_8",
+          "longitud": 30
+        },
+        {
+          "orden": 167,
+          "seccion": "DIRECCIONES",
+          "nombre": "Codigo DANE ciudad Direccion 8",
+          "campo": "codigo_dane_ciudad_direccion_8",
+          "longitud": 20
+        },
+        {
+          "orden": 168,
+          "seccion": "DIRECCIONES",
+          "nombre": "Codigo DANE departamento Direccion 8",
+          "campo": "codigo_dane_departamento_direccion_8",
+          "longitud": 2
+        },
+        {
+          "orden": 169,
+          "seccion": "DIRECCIONES",
+          "nombre": "Direccion 8",
+          "campo": "direccion_8",
+          "longitud": 201
+        },
+        {
+          "orden": 170,
+          "seccion": "DIRECCIONES",
+          "nombre": "Tipo Direccion 8",
+          "campo": "tipo_direccion_8",
+          "longitud": 30
+        },
+        {
+          "orden": 171,
+          "seccion": "DIRECCIONES",
+          "nombre": "Zona 8",
+          "campo": "zona_8",
+          "longitud": 30
+        },
+        {
+          "orden": 172,
+          "seccion": "DIRECCIONES",
+          "nombre": "Estrato Direccion 8",
+          "campo": "estrato_direccion_8",
+          "longitud": 10
+        },
+        {
+          "orden": 173,
+          "seccion": "DIRECCIONES",
+          "nombre": "Fecha ultima actualizacion Direccion 8",
+          "campo": "fecha_ultima_actualizacion_direccion_8",
+          "longitud": 10
+        },
+        {
+          "orden": 174,
+          "seccion": "DIRECCIONES",
+          "nombre": "Numero de entidades reporta Direccion 8",
+          "campo": "numero_de_entidades_reporta_direccion_8",
+          "longitud": 11
+        },
+        {
+          "orden": 175,
+          "seccion": "DIRECCIONES",
+          "nombre": "Ciudad Direccion 9",
+          "campo": "ciudad_direccion_9",
+          "longitud": 30
+        },
+        {
+          "orden": 176,
+          "seccion": "DIRECCIONES",
+          "nombre": "Departamento Direccion 9",
+          "campo": "departamento_direccion_9",
+          "longitud": 30
+        },
+        {
+          "orden": 177,
+          "seccion": "DIRECCIONES",
+          "nombre": "Codigo DANE ciudad Direccion 9",
+          "campo": "codigo_dane_ciudad_direccion_9",
+          "longitud": 20
+        },
+        {
+          "orden": 178,
+          "seccion": "DIRECCIONES",
+          "nombre": "Codigo DANE departamento Direccion 9",
+          "campo": "codigo_dane_departamento_direccion_9",
+          "longitud": 2
+        },
+        {
+          "orden": 179,
+          "seccion": "DIRECCIONES",
+          "nombre": "Direccion 9",
+          "campo": "direccion_9",
+          "longitud": 201
+        },
+        {
+          "orden": 180,
+          "seccion": "DIRECCIONES",
+          "nombre": "Tipo Direccion 9",
+          "campo": "tipo_direccion_9",
+          "longitud": 30
+        },
+        {
+          "orden": 181,
+          "seccion": "DIRECCIONES",
+          "nombre": "Zona 9",
+          "campo": "zona_9",
+          "longitud": 30
+        },
+        {
+          "orden": 182,
+          "seccion": "DIRECCIONES",
+          "nombre": "Estrato Direccion 9",
+          "campo": "estrato_direccion_9",
+          "longitud": 10
+        },
+        {
+          "orden": 183,
+          "seccion": "DIRECCIONES",
+          "nombre": "Fecha ultima actualizacion Direccion 9",
+          "campo": "fecha_ultima_actualizacion_direccion_9",
+          "longitud": 10
+        },
+        {
+          "orden": 184,
+          "seccion": "DIRECCIONES",
+          "nombre": "Numero de entidades reporta Direccion 9",
+          "campo": "numero_de_entidades_reporta_direccion_9",
+          "longitud": 11
+        },
+        {
+          "orden": 185,
+          "seccion": "DIRECCIONES",
+          "nombre": "Ciudad Direccion10",
+          "campo": "ciudad_direccion10",
+          "longitud": 30
+        },
+        {
+          "orden": 186,
+          "seccion": "DIRECCIONES",
+          "nombre": "Departamento Direccion10",
+          "campo": "departamento_direccion10",
+          "longitud": 30
+        },
+        {
+          "orden": 187,
+          "seccion": "DIRECCIONES",
+          "nombre": "Codigo DANE ciudad Direccion10",
+          "campo": "codigo_dane_ciudad_direccion10",
+          "longitud": 20
+        },
+        {
+          "orden": 188,
+          "seccion": "DIRECCIONES",
+          "nombre": "Codigo DANE departamento Direccion10",
+          "campo": "codigo_dane_departamento_direccion10",
+          "longitud": 2
+        },
+        {
+          "orden": 189,
+          "seccion": "DIRECCIONES",
+          "nombre": "Direccion 10",
+          "campo": "direccion_10",
+          "longitud": 201
+        },
+        {
+          "orden": 190,
+          "seccion": "DIRECCIONES",
+          "nombre": "Tipo Direccion10",
+          "campo": "tipo_direccion10",
+          "longitud": 30
+        },
+        {
+          "orden": 191,
+          "seccion": "DIRECCIONES",
+          "nombre": "Zona 10",
+          "campo": "zona_10",
+          "longitud": 30
+        },
+        {
+          "orden": 192,
+          "seccion": "DIRECCIONES",
+          "nombre": "Estrato Direccion10",
+          "campo": "estrato_direccion10",
+          "longitud": 10
+        },
+        {
+          "orden": 193,
+          "seccion": "DIRECCIONES",
+          "nombre": "Fecha ultima actualizacion Direccion10",
+          "campo": "fecha_ultima_actualizacion_direccion10",
+          "longitud": 10
+        },
+        {
+          "orden": 194,
+          "seccion": "DIRECCIONES",
+          "nombre": "Numero de entidades reporta Direccion10",
+          "campo": "numero_de_entidades_reporta_direccion10",
+          "longitud": 11
+        },
+        {
+          "orden": 195,
+          "seccion": "DATOS ADICIONALES",
+          "nombre": "Correo  1",
+          "campo": "correo_1",
+          "longitud": 201
+        },
+        {
+          "orden": 196,
+          "seccion": "DATOS ADICIONALES",
+          "nombre": "Numero  1",
+          "campo": "numero_1",
+          "longitud": 11
+        },
+        {
+          "orden": 197,
+          "seccion": "DATOS ADICIONALES",
+          "nombre": "Correo  2",
+          "campo": "correo_2",
+          "longitud": 201
+        },
+        {
+          "orden": 198,
+          "seccion": "DATOS ADICIONALES",
+          "nombre": "Numero  2",
+          "campo": "numero_2",
+          "longitud": 11
+        }
+      ]
+    },
+    "OUT99": {
+      "tipo_archivo": "INCONSISTENCIA",
+      "sp": "sp_ampliado_inconsistencias",
+      "hoja": "Inconsistencias",
+      "total_columnas": 11,
+      "columnas": [
+        {
+          "orden": 1,
+          "seccion": null,
+          "nombre": "ID_SOLICITUD",
+          "campo": "id_solicitud",
+          "longitud": 100
+        },
+        {
+          "orden": 2,
+          "seccion": null,
+          "nombre": "ID_PLANTILLA",
+          "campo": "id_plantilla",
+          "longitud": 256
+        },
+        {
+          "orden": 3,
+          "seccion": null,
+          "nombre": "TIPO_ID",
+          "campo": "tipo_id",
+          "longitud": 30
+        },
+        {
+          "orden": 4,
+          "seccion": null,
+          "nombre": "NUMERO_ID",
+          "campo": "numero_id",
+          "longitud": 20
+        },
+        {
+          "orden": 5,
+          "seccion": null,
+          "nombre": "NOMBRE_COMPLETO",
+          "campo": "nombre_completo",
+          "longitud": 200
+        },
+        {
+          "orden": 6,
+          "seccion": null,
+          "nombre": "NOMBRE_ENTIDAD",
+          "campo": "nombre_entidad",
+          "longitud": 256
+        },
+        {
+          "orden": 7,
+          "seccion": null,
+          "nombre": "FECHA_EXPEDICION",
+          "campo": "fecha_expedicion",
+          "longitud": 10
+        },
+        {
+          "orden": 8,
+          "seccion": null,
+          "nombre": "CIUDAD_EXPEDICION",
+          "campo": "ciudad_expedicion",
+          "longitud": 100
+        },
+        {
+          "orden": 9,
+          "seccion": null,
+          "nombre": "DEPARTAMENTO_EXPEDICION",
+          "campo": "departamento_expedicion",
+          "longitud": 100
+        },
+        {
+          "orden": 10,
+          "seccion": null,
+          "nombre": "ESTADO",
+          "campo": "estado",
+          "longitud": 100
+        },
+        {
+          "orden": 11,
+          "seccion": null,
+          "nombre": "CAUSAL",
+          "campo": "causal",
+          "longitud": 100
+        }
+      ]
+    },
+    "OUT2": {
+      "tipo_archivo": "SIN_DATOS",
+      "sp": "sp_ampliado_sin_datos",
+      "hoja": "Sin datos de ubicaci\u00f3n",
+      "total_columnas": 14,
+      "columnas": [
+        {
+          "orden": 1,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Tipo id",
+          "campo": "tipo_id",
+          "longitud": 30
+        },
+        {
+          "orden": 2,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Numero id",
+          "campo": "numero_id",
+          "longitud": 20
+        },
+        {
+          "orden": 3,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Primer apellido",
+          "campo": "primer_apellido",
+          "longitud": 100
+        },
+        {
+          "orden": 4,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Segundo apellido",
+          "campo": "segundo_apellido",
+          "longitud": 100
+        },
+        {
+          "orden": 5,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Primer nombre",
+          "campo": "primer_nombre",
+          "longitud": 100
+        },
+        {
+          "orden": 6,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Segundo nombre",
+          "campo": "segundo_nombre",
+          "longitud": 100
+        },
+        {
+          "orden": 7,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Nombre completo",
+          "campo": "nombre_completo",
+          "longitud": 200
+        },
+        {
+          "orden": 8,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Fecha expedicion",
+          "campo": "fecha_expedicion",
+          "longitud": 10
+        },
+        {
+          "orden": 9,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Ciudad expedicion",
+          "campo": "ciudad_expedicion",
+          "longitud": 100
+        },
+        {
+          "orden": 10,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Departamento expedicion",
+          "campo": "departamento_expedicion",
+          "longitud": 100
+        },
+        {
+          "orden": 11,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Genero",
+          "campo": "genero",
+          "longitud": 508
+        },
+        {
+          "orden": 12,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Rango edad",
+          "campo": "rango_edad",
+          "longitud": 25
+        },
+        {
+          "orden": 13,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "CIIU",
+          "campo": "ciiu",
+          "longitud": 20
+        },
+        {
+          "orden": 14,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Actividad economica",
+          "campo": "actividad_economica",
+          "longitud": 500
+        }
+      ]
+    }
+  }
+}

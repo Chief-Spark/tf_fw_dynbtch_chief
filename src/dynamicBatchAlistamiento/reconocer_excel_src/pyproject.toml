@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools==69.5.1", "wheel==0.43.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "reconocer-excel"
+version = "1.1.0"
+description = "Conversión de salidas batch de Reconocer (CSV + ESQUEMA) a Excel para AWS Glue"
+requires-python = ">=3.9"
+dependencies = ["openpyxl==3.1.5", "et-xmlfile==2.0.0"]
+
+[project.scripts]
+reconocer-excel = "reconocer_excel.ejecucion:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+# ESQUEMA JSON por producto (generado con Generacion_SPs/generador/exportar_esquemas.py)
+[tool.setuptools.package-data]
+reconocer_excel = ["resources/esquemas/*.json", "resources/*.json", "resources/imagenes/*.png"]
