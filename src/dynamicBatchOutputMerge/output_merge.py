@@ -7,6 +7,7 @@ import sys
 import json
 import re
 import math
+import uuid
 import concurrent.futures
 from io import BytesIO
 from typing import List, Dict, Any
@@ -918,6 +919,273 @@ def copy_trigger_artifacts_to_final_destination(
             raise
 
 
+EXT_CARPETA_PROCESO = ".CARPETAPROCESOBATCH"
+ZIP_ECS_ARG_NAMES = (
+    "ZIP_ECS_CLUSTER",
+    "ZIP_ECS_TASK_DEFINITION",
+    "ZIP_ECS_CONTAINER",
+    "ZIP_ECS_SUBNETS",
+    "ZIP_ECS_SECURITY_GROUPS",
+)
+
+
+def optional_job_arg(name: str, default: str = "") -> str:
+    """Reads a Glue argument when present. Missing args keep the default.
+
+    The zip trigger is optional: jobs for products without a marker must keep
+    working even if the ZIP_ECS_* defaults are not deployed yet.
+    """
+    flag = f"--{name}"
+    try:
+        index = sys.argv.index(flag)
+    except ValueError:
+        return default
+    if index + 1 >= len(sys.argv) or sys.argv[index + 1].startswith("--"):
+        return default
+    return sys.argv[index + 1]
+
+
+def join_s3_key(prefix: str, name: str) -> str:
+    """Joins a prefix and an object name without double slashes."""
+    clean = (prefix or "").strip("/")
+    if clean:
+        return f"{clean}/{name}"
+    return name
+
+
+def list_carpeta_proceso_markers(s3: BaseClient, bucket: str, prefix: str) -> List[str]:
+    """Lists *.CARPETAPROCESOBATCH object keys directly under prefix."""
+    folder = prefix if prefix.endswith("/") else f"{prefix}/"
+    keys = []
+    paginator = s3.get_paginator("list_objects_v2")
+    for page in paginator.paginate(Bucket=bucket, Prefix=folder):
+        for obj in page.get("Contents", []):
+            key = obj["Key"]
+            if key.endswith("/"):
+                continue
+            filename = key.rsplit("/", 1)[-1]
+            if filename.endswith(EXT_CARPETA_PROCESO):
+                keys.append(key)
+    return keys
+
+
+def marker_name_parts(filename: str) -> tuple:
+    """eepval900104-220200-20261019.SPE-2026-900104.CARPETAPROCESOBATCH
+
+    -> ("eepval900104-220200-20261019", "SPE-2026-900104").
+
+    The first value is the prefix used to find the other files of this run.
+    The second is the zip name and the marker member stored inside it.
+    """
+    if not filename.endswith(EXT_CARPETA_PROCESO):
+        raise ValueError(f"No es un marcador {EXT_CARPETA_PROCESO}: {filename}")
+    body = filename[: -len(EXT_CARPETA_PROCESO)].strip()
+    prefix, code = body.rsplit(".", 1) if "." in body else (body, body)
+    if (
+        not prefix
+        or not code
+        or prefix in (".", "..")
+        or code in (".", "..")
+        or any(char in prefix + code for char in "/\\")
+    ):
+        raise ValueError(f"Nombre de marcador invalido: {filename}")
+    return prefix, code
+
+
+def list_files_starting_with(
+    s3: BaseClient, bucket: str, folder: str, name_prefix: str
+) -> List[str]:
+    """Object keys directly under folder whose file name starts with name_prefix."""
+    clean_folder = (folder or "").strip("/")
+    list_prefix = f"{clean_folder}/{name_prefix}" if clean_folder else name_prefix
+    keys = []
+    paginator = s3.get_paginator("list_objects_v2")
+    for page in paginator.paginate(Bucket=bucket, Prefix=list_prefix):
+        for obj in page.get("Contents", []):
+            key = obj["Key"]
+            if key.endswith("/"):
+                continue
+            filename = key.rsplit("/", 1)[-1]
+            parent = key[: -(len(filename) + 1)] if "/" in key else ""
+            if parent != clean_folder or not filename.startswith(name_prefix):
+                continue
+            keys.append(key)
+    return keys
+
+
+def maybe_launch_output_zip(
+    s3: BaseClient,
+    dest_bucket: str,
+    dest_prefix: str,
+    generated_files: List[str],
+    producto: str,
+    execution_stem: str,
+) -> None:
+    """
+    Zip only the files of this execution when its marker is present.
+
+    Several processes can share the destination folder. This run's marker is
+    the *.CARPETAPROCESOBATCH whose name starts with the execution
+    (eepval900104-220200-20261019.SPE-2026-900104.CARPETAPROCESOBATCH).
+    Every file that starts with the prefix before that code is compressed,
+    including eepval900104-220200-20261019_PE0269.STAT. Other markers stay
+    out. The published object is comprimidos_salida/<codigo>.zip.
+    """
+    stem = (execution_stem or "").strip()
+    if not stem:
+        print("No execution name. Output stays uncompressed.")
+        return
+
+    subdir = optional_job_arg("ZIP_ORIGINALES_SUBDIR", "Originales").strip() or "Originales"
+    marker_prefix = f"{producto}/{subdir}/"
+    print(
+        f"\n===== Output zip: files named {stem}.* "
+        f"and marker in s3://{dest_bucket}/{marker_prefix} ====="
+    )
+
+    markers = {}
+    for source_key in generated_files:
+        filename = source_key.rsplit("/", 1)[-1]
+        if filename.startswith(stem) and filename.endswith(EXT_CARPETA_PROCESO):
+            markers[filename] = join_s3_key(dest_prefix, filename)
+    for key in list_carpeta_proceso_markers(s3, dest_bucket, marker_prefix):
+        filename = key.rsplit("/", 1)[-1]
+        if filename.startswith(stem):
+            markers.setdefault(filename, key)
+    for key in list_files_starting_with(s3, dest_bucket, dest_prefix, stem):
+        filename = key.rsplit("/", 1)[-1]
+        if filename.endswith(EXT_CARPETA_PROCESO):
+            markers.setdefault(filename, key)
+
+    if not markers:
+        print(f"No {EXT_CARPETA_PROCESO} marker for {stem}. Output stays uncompressed.")
+        return
+    if len(markers) > 1:
+        raise RuntimeError(
+            f"Hay {len(markers)} marcadores {EXT_CARPETA_PROCESO} para {stem}: "
+            f"{sorted(markers)}. Tiene que haber uno solo para nombrar el zip."
+        )
+
+    marker_name, marker_key = next(iter(markers.items()))
+    name_prefix, code = marker_name_parts(marker_name)
+    member_marker_name = f"{code}{EXT_CARPETA_PROCESO}"
+    zip_name = f"{code}.zip"
+    print(f"Marker {marker_name}. Compressing files that start with {name_prefix}")
+
+    ecs_config = {name: optional_job_arg(name).strip() for name in ZIP_ECS_ARG_NAMES}
+    missing = [name for name, value in ecs_config.items() if not value]
+    if missing:
+        raise RuntimeError(
+            f"Hay marcador {marker_name} pero el ECS de compresion no esta configurado. "
+            f"Faltan: {', '.join(missing)}."
+        )
+
+    entries = []
+    seen_names = set()
+    candidate_keys = list_files_starting_with(s3, dest_bucket, dest_prefix, name_prefix)
+    for source_key in generated_files:
+        filename = source_key.rsplit("/", 1)[-1]
+        if filename.startswith(name_prefix):
+            candidate_keys.append(join_s3_key(dest_prefix, filename))
+    for source_key in candidate_keys:
+        filename = source_key.rsplit("/", 1)[-1]
+        if not filename.startswith(name_prefix):
+            continue
+        if not filename or filename == marker_name or filename.endswith(EXT_CARPETA_PROCESO):
+            continue
+        if filename in seen_names:
+            continue
+        seen_names.add(filename)
+        entries.append(
+            {
+                "bucket": dest_bucket,
+                "key": join_s3_key(dest_prefix, filename),
+                "name": filename,
+            }
+        )
+    if not entries:
+        raise RuntimeError(
+            f"Hay marcador {marker_name} pero no quedaron archivos de {stem} para comprimir."
+        )
+    if member_marker_name in seen_names:
+        raise RuntimeError(f"Dos salidas con el mismo nombre de archivo: {member_marker_name}")
+    entries.append(
+        {"bucket": dest_bucket, "key": marker_key, "name": member_marker_name}
+    )
+
+    staging_prefix = optional_job_arg("ZIP_STAGING_PREFIX", "comprimidos_staging")
+    final_prefix = optional_job_arg("ZIP_FINAL_PREFIX", "comprimidos_salida")
+    run_id = uuid.uuid4().hex
+    staging_key = join_s3_key(staging_prefix, f"{stem}-{run_id}.zip")
+    final_key = join_s3_key(final_prefix, zip_name)
+    manifest_key = join_s3_key(staging_prefix, f"manifests/{stem}-{run_id}.json")
+    manifest = {
+        "zip_name": zip_name,
+        "staging_key": staging_key,
+        "final_key": final_key,
+        "entries": entries,
+    }
+
+    put_args = {
+        "Bucket": dest_bucket,
+        "Key": manifest_key,
+        "Body": json.dumps(manifest).encode("utf-8"),
+        "ContentType": "application/json",
+    }
+    apply_sse_kms(put_args, KMS_DESTINO_ARN)
+    s3.put_object(**put_args)
+    print(f"Zip manifest written: s3://{dest_bucket}/{manifest_key}")
+    print(f"Zip will be published as s3://{dest_bucket}/{final_key} ({len(entries)} members)")
+
+    subnets = [item for item in ecs_config["ZIP_ECS_SUBNETS"].split(",") if item]
+    security_groups = [item for item in ecs_config["ZIP_ECS_SECURITY_GROUPS"].split(",") if item]
+    assign_ip = optional_job_arg("ZIP_ECS_ASSIGN_PUBLIC_IP", "DISABLED").strip().upper()
+    ecs = boto3.client("ecs")
+    try:
+        response = ecs.run_task(
+            cluster=ecs_config["ZIP_ECS_CLUSTER"],
+            taskDefinition=ecs_config["ZIP_ECS_TASK_DEFINITION"],
+            launchType="FARGATE",
+            count=1,
+            platformVersion="LATEST",
+            networkConfiguration={
+                "awsvpcConfiguration": {
+                    "subnets": subnets,
+                    "securityGroups": security_groups,
+                    "assignPublicIp": "ENABLED" if assign_ip == "ENABLED" else "DISABLED",
+                }
+            },
+            overrides={
+                "containerOverrides": [
+                    {
+                        "name": ecs_config["ZIP_ECS_CONTAINER"],
+                        "environment": [
+                            {"name": "MANIFEST_BUCKET", "value": dest_bucket},
+                            {"name": "MANIFEST_KEY", "value": manifest_key},
+                        ],
+                    }
+                ]
+            },
+        )
+    except Exception:
+        print(f"ecs.run_task failed. Deleting manifest s3://{dest_bucket}/{manifest_key}")
+        delete_file(s3, dest_bucket, manifest_key)
+        raise
+
+    tasks = response.get("tasks", [])
+    failures = response.get("failures", [])
+    if failures or not tasks:
+        delete_file(s3, dest_bucket, manifest_key)
+        raise RuntimeError(
+            "ecs.run_task did not launch the zip task for "
+            f"{zip_name}: {json.dumps(failures, default=str)}"
+        )
+
+    task_arn = tasks[0].get("taskArn")
+    print(f"Zip task launched: task={task_arn} zip={zip_name}")
+    print("Glue does not wait for the zip. A non-zero container exit notifies SNS.")
+
+
 def process_folder(
     s3: BaseClient,
     source_bucket: str,
@@ -1184,6 +1452,17 @@ def pipeline():
                         )
                         raise
                 print(f"\n✓ All {len(generated_files)} files registered in ObjectTracking")
+
+                # Zip only after every copy and ObjectTracking write succeeded.
+                # No marker -> this return is a no-op and the loose files stay.
+                maybe_launch_output_zip(
+                    s3_client,
+                    DYNAMIC_DEST_BUCKET,
+                    DYNAMIC_DEST_PREFIX,
+                    generated_files,
+                    PRODUCTO,
+                    NOMBRE_ARCHIVO_PAQUETE,
+                )
             else:
                 print("\nNo files found matching the prefix to copy")
         else:

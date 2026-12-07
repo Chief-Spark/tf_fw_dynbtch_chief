@@ -129,7 +129,10 @@ module "lambda_dynamic_batch_builder" {
       STAGE                          = var.stage
       PROJECT_NAME                   = var.project_name
       DYNAMIC_NOTIFIER_ARN           = module.lambda_dynamic_batch_notifier.arn
+      CLUSTER_MANAGER_LAMBDA_ARN     = module.lambda_dynamic_batch_cluster_manager.arn
       GLUE_JOB_NAME                  = "${local.resource_prefix}-dynamic-batch-output-merge"
+      ALISTAMIENTO_GLUE_JOB_NAME     = "${local.resource_prefix}-dynamic-batch-alistamiento"
+      GLUE_JOB_NAME_XLSX             = "${local.resource_prefix}-dynamic-batch-output-merge-xlsx"
       REDSHIFT_CLUSTER_ID            = var.redshift_cluster_name
       REDSHIFT_DATABASE              = var.redshift_database
       REDSHIFT_USER                  = var.redshift_database_user
@@ -143,9 +146,52 @@ module "lambda_dynamic_batch_builder" {
     # Si está vacío, la Lambda usa el registro clásico derivado de las vars de arriba.
     length(var.redshift_targets) > 0 ? {
       REDSHIFT_TARGETS_JSON = local.redshift_targets_env_json
+    } : {},
+    # Solo se inyecta EMR_TARGETS_JSON si se configuró al menos un destino EMR Serverless.
+    # El nombre coincide con el campo pydantic `emr_targets_json` del builder.
+    # Si está vacío, ningún YAML puede usar pasos EMR (comportamiento actual).
+    length(var.emr_targets) > 0 ? {
+      EMR_TARGETS_JSON = local.emr_targets_env_json
     } : {}
   )
 
+}
+
+data "archive_file" "dynamicBatchClusterManager" {
+  type        = "zip"
+  source_dir  = "${path.module}/../src/dynamicBatchClusterManager"
+  output_path = "${path.module}/../src/dynamicBatchClusterManager/handler.zip"
+}
+
+module "lambda_dynamic_batch_cluster_manager" {
+  source                         = "git::https://code.experian.local/scm/EUCES/eits-tf-aws-lambda.git?ref=1.8.3"
+  description                    = "Dynamic Batch Redshift cluster power manager"
+  runtime                        = var.lambda_runtime
+  handler                        = "handler.lambda_handler"
+  filename                       = data.archive_file.dynamicBatchClusterManager.output_path
+  source_code_hash               = data.archive_file.dynamicBatchClusterManager.output_base64sha256
+  function_scope                 = "${var.project_name}-cluster-manager"
+  prefix                         = "${var.stage}-${data.aws_caller_identity.current.account_id}"
+  role                           = module.iam_dynamic_batch_stored_procedure_status_updater.role_arn
+  architectures                  = var.lambda_architectures
+  memory_size                    = var.lambda_memory_cluster_manager
+  timeout                        = var.lambda_timeout_cluster_manager
+  reserved_concurrent_executions = var.lambda_reserved_concurrency
+  publish                        = true
+  disable_default_alarms         = var.disable_default_alarms
+  alarm_sns_topics               = local.cloudwatch_alarm_sns_topics
+  tags                           = local.combined_tags
+  environment_variables = {
+    MAIN_BATCH_EVENT_TABLE   = var.dynamo_logs_table_name
+    CLUSTER_EVENT_TOPIC_ARNS = join(",", local.redshift_cluster_event_topic_arns)
+  }
+}
+
+resource "aws_lambda_permission" "allowStepFunctionInvokeClusterManager" {
+  statement_id  = "AllowExecutionFromStepFunction"
+  action        = "lambda:InvokeFunction"
+  function_name = module.lambda_dynamic_batch_cluster_manager.function_name
+  principal     = "states.amazonaws.com"
 }
 
 resource "aws_lambda_permission" "allowStepFunctionInvokeBuilder" {

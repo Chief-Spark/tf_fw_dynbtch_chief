@@ -80,16 +80,39 @@ redshift_targets = {
   }
   # RECONOCER - Cluster provisionado CROSS-ACCOUNT (cuenta 667397050561).
   # Requiere el rol remoto desplegado en la cuenta destino (assume_role_arn).
-  # RECONOCER = {
-  #   type              = "provisioned"
-  #   database          = "dba_rncr_batch"
-  #   cluster_id        = "eec-aws-us-eits-reconocerbatch-qa-redshift"
-  #   user              = "user_sp"
-  #   assume_role_arn   = "arn:aws:iam::667397050561:role/BURoleFor-qa-667397050561-reconocerbatch-redshift-xacctRole"
-  #   database_arn      = "arn:aws:redshift:us-east-1:667397050561:dbname:*/dba_rncr_batch"
-  #   database_user_arn = "arn:aws:redshift:us-east-1:667397050561:dbuser:*/user_sp"
-  # }
+  RECONOCER = {
+    type              = "provisioned"
+    database          = "dba_rncr_batch"
+    cluster_id        = "eec-aws-us-eits-reconocerbatch-qa-redshift"
+    user              = "user_sp"
+    assume_role_arn   = "arn:aws:iam::667397050561:role/BURoleFor-qa-667397050561-reconocerbatch-redshift-xacctRole"
+    database_arn      = "arn:aws:redshift:us-east-1:667397050561:dbname:*/dba_rncr_batch"
+    database_user_arn = "arn:aws:redshift:us-east-1:667397050561:dbuser:*/user_sp"
+  }
 }
+
+# =====================================================================
+# EMR Serverless (opt-in) - registro de destinos. Descomentar cuando exista la app.
+# La app EMR y su execution role los crea otro repo/equipo (aqui solo se referencian).
+# Las claves son los valores validos de `emr_target` en los YML.
+# Si la app vive en OTRA cuenta (cuenta fw qa = 124355679563), definir assume_role_arn:
+# la Step Function asume ese rol (trust a child_batch, permisos EMR + events + PassRole).
+# =====================================================================
+# emr_targets = {
+#   CONTACTDATASTDR = {
+#     application_id     = "<APPLICATION_ID_QA>"
+#     application_arn    = "arn:aws:emr-serverless:us-east-1:<CUENTA_EMR>:/applications/<APPLICATION_ID_QA>"
+#     execution_role_arn = "arn:aws:iam::<CUENTA_EMR>:role/<ROL_EJECUCION_EMR>"
+#     assume_role_arn    = "arn:aws:iam::<CUENTA_EMR>:role/<ROL_CROSS_ACCOUNT_EMR>"  # solo cross-account
+#     entry_point        = "s3://<BUCKET_ARTEFACTOS>/contactdatastdr/main.py"
+#     tags = {
+#       AppID      = "<APP_ID>"
+#       CostString = "<COST_STRING>"
+#     }
+#     cloudwatch_logging_enabled = true
+#     # glue_catalog_id          = "<CUENTA_GLUE_CATALOG>"  # solo si el job lee tablas Glue
+#   }
+# }
 
 # Definicion de variables relacionadas a la tabla Dynamo de logs
 dynamo_logs_table_name = "eec-aws-us-eits-procesosbatch-qa-fwdynbtch_logs"
@@ -209,8 +232,47 @@ scheduled_batch_executions = [
     ruta           = "PE0277/datval1776972640-930277-2304.val"
     hora_ejecucion = "05:00"
     dia            = "MON"
+  },
+  {
+    ruta           = "PE0273/datval1780355039000-692-0000.val"
+    hora_ejecucion = "08:00"
+    dia            = "*"
+  },
+  {
+    ruta           = "PE0273/datval1780355039000-692-0000.val"
+    hora_ejecucion = "09:30"
+    dia            = "*"
+  },
+  {
+    ruta           = "PE0273/datval1780355039000-692-0000.val"
+    hora_ejecucion = "11:00"
+    dia            = "*"
+  },
+  {
+    ruta           = "PE0273/datval1780355039000-692-0000.val"
+    hora_ejecucion = "12:30"
+    dia            = "*"
+  },
+  {
+    ruta           = "PE0273/datval1780355039000-692-0000.val"
+    hora_ejecucion = "14:00"
+    dia            = "*"
+  },
+  {
+    ruta           = "PE0273/datval1780355039000-692-0000.val"
+    hora_ejecucion = "15:30"
+    dia            = "*"
   }
 ]
 
 # --- Splunk/Cribl: subscription filters → Kinesis de tf_prcss_batch ---
 splunk_logs_enabled = true
+
+# Compresion de salida. Misma red y mismos roles que el ECS de tf_trnfr_kr (qa).
+zip_ecs_cluster_arn             = "arn:aws:ecs:us-east-1:124355679563:cluster/eec-aws-us-eits-kiro-unzip-qa-ecs"
+zip_ecs_task_definition_family  = "qa-124355679563-Kiro-Zip-task"
+zip_ecs_task_role_arn           = "arn:aws:iam::124355679563:role/BURoleFor-qa-124355679563-Kiro-Unzip-job"
+zip_ecs_execution_role_arn      = "arn:aws:iam::124355679563:role/BURoleFor-qa-124355679563-Kiro-Unzip-exec"
+zip_ecs_subnet_ids              = ["subnet-06323c31c721da00e", "subnet-0b3d219a22641a046", "subnet-0c624ee6ff31d4934"]
+zip_ecs_security_group_ids      = ["sg-002961a73c3e0cdb6"]
+zip_ecs_assign_public_ip        = "DISABLED"

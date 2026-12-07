@@ -1,0 +1,46 @@
+# YAML DE PRUEBA MINIMO para develop - no se despliega desde el repo (vive en docs/).
+# Solo ejercita EMR: sin stored procedures de Redshift, sin Glue, sin reglas en Business Table.
+# Sirve para probar: arranque de EMR desde el framework, paso previo, placeholders, reintentos
+# y timeout. NO sirve para probar el alistamiento (necesita el Glue; ver el otro ejemplo).
+#
+# Uso: subirlo MANUALMENTE al bucket de definiciones de develop como PP9992.yml
+#   (dev-651706752126-fwdynbtch-dynamic-batch-definition-repository, confirmar el nombre).
+# NO copiarlo a src/dynamicProcessDefinitions: Terraform lo desplegaria en todos los ambientes.
+#
+# Para cada prueba se cambian las lineas marcadas con  <== CAMBIAR  y se vuelve a subir.
+procesos:
+  emr_target: CONTACTDATASTDR
+
+  directorio:
+    ruta: PP9992pruebaemr
+
+  emr_previo:
+    step_name: Estandarizacion
+    entry_point: s3://dev-647096294147-rcncr-ws5-emrserverless/example_job.py   # <== CAMBIAR (fail_job.py, sleep_job.py, flaky_job.py, uno inexistente)
+    # example_job.py toma su 1er argumento como ruta de salida: el placeholder la hace unica por corrida.
+    entry_point_arguments:
+      - "s3://dev-647096294147-rcncr-ws5-emrserverless/emr-serverless/output/{product_id}/{package_id}-previo"
+    reintentos:
+      max_reintentos: 3          # <== CAMBIAR (0 para la prueba C6)
+      intervalo_segundos: 30     # corto a proposito para no esperar: 30, 60, 120 s
+      backoff: 2.0
+    timeout_segundos: 7200       # <== CAMBIAR (120 para la prueba de timeout)
+
+  niveles:
+    # Nivel 1 tambien es EMR para no depender de Redshift. Tras el paso previo se espera ver
+    # DOS job runs exitosos por corrida (previo + nivel 1).
+    - nivel: 1
+      descripcion: "Job EMR dentro del nivel"
+      procedimientos:
+        - step_name: "Job EMR de nivel"
+          tipo: emr
+          entry_point: s3://dev-647096294147-rcncr-ws5-emrserverless/example_job.py
+          entry_point_arguments:
+            - "s3://dev-647096294147-rcncr-ws5-emrserverless/emr-serverless/output/{product_id}/{package_id}-nivel1"
+
+  archivos:
+    obligatorios:
+      - .val
+
+  salidas:
+    aplica: false

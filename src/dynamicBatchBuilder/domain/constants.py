@@ -9,3 +9,6 @@ ORIGIN_FOLDER_SUFFIX_PATTERN = r'^\(([pePE]{2}\d+)\)(?:\(((?:\.|_)[pePE]{2}\d+)?
 SOURCE_FOLDER_PATTERN = r'\(([^)]*)\)'
 
 MNEMOTECNICOS_FILE_NAME = "mnemotecnicos.csv"
+
+# Step that converts to Excel the CSV files concatenated by UnifyFilesGlueJob (formato: xlsx).
+ALISTAMIENTO_STEP_NAME = "AlistamientoGlueJob"

@@ -80,16 +80,39 @@ redshift_targets = {
   }
   # RECONOCER - Cluster provisionado CROSS-ACCOUNT (cuenta 453645298399).
   # Requiere el rol remoto desplegado en la cuenta destino (assume_role_arn).
-  # RECONOCER = {
-  #   type              = "provisioned"
-  #   database          = "dba_rncr_batch"
-  #   cluster_id        = "eec-aws-us-eits-reconocerbatch-stg-redshift"
-  #   user              = "user_sp"
-  #   assume_role_arn   = "arn:aws:iam::453645298399:role/BURoleFor-stg-453645298399-reconocerbatch-redshift-xacctRole"
-  #   database_arn      = "arn:aws:redshift:us-east-1:453645298399:dbname:*/dba_rncr_batch"
-  #   database_user_arn = "arn:aws:redshift:us-east-1:453645298399:dbuser:*/user_sp"
-  # }
+  RECONOCER = {
+    type              = "provisioned"
+    database          = "dba_rncr_batch"
+    cluster_id        = "eec-aws-us-eits-reconocerbatch-stg-redshift"
+    user              = "user_sp"
+    assume_role_arn   = "arn:aws:iam::453645298399:role/BURoleFor-stg-453645298399-reconocerbatch-redshift-xacctRole"
+    database_arn      = "arn:aws:redshift:us-east-1:453645298399:dbname:*/dba_rncr_batch"
+    database_user_arn = "arn:aws:redshift:us-east-1:453645298399:dbuser:*/user_sp"
+  }
 }
+
+# =====================================================================
+# EMR Serverless (opt-in) - registro de destinos. Descomentar cuando exista la app.
+# La app EMR y su execution role los crea otro repo/equipo (aqui solo se referencian).
+# Las claves son los valores validos de `emr_target` en los YML.
+# Si la app vive en OTRA cuenta (cuenta fw stg = 311141534073), definir assume_role_arn:
+# la Step Function asume ese rol (trust a child_batch, permisos EMR + events + PassRole).
+# =====================================================================
+# emr_targets = {
+#   CONTACTDATASTDR = {
+#     application_id     = "<APPLICATION_ID_STG>"
+#     application_arn    = "arn:aws:emr-serverless:us-east-1:<CUENTA_EMR>:/applications/<APPLICATION_ID_STG>"
+#     execution_role_arn = "arn:aws:iam::<CUENTA_EMR>:role/<ROL_EJECUCION_EMR>"
+#     assume_role_arn    = "arn:aws:iam::<CUENTA_EMR>:role/<ROL_CROSS_ACCOUNT_EMR>"  # solo cross-account
+#     entry_point        = "s3://<BUCKET_ARTEFACTOS>/contactdatastdr/main.py"
+#     tags = {
+#       AppID      = "<APP_ID>"
+#       CostString = "<COST_STRING>"
+#     }
+#     cloudwatch_logging_enabled = true
+#     # glue_catalog_id          = "<CUENTA_GLUE_CATALOG>"  # solo si el job lee tablas Glue
+#   }
+# }
 
 # Definicion de variables relacionadas a la tabla Dynamo de logs
 dynamo_logs_table_name = "eec-aws-us-eits-procesosbatch-stg-fwdynbtch_logs"
@@ -209,8 +232,22 @@ scheduled_batch_executions = [
     ruta           = "PE0277/datval1776972640-930277-2304.val"
     hora_ejecucion = "05:00"
     dia            = "MON"
+  },
+  {
+    ruta           = "PE0273/datval1780355039000-692-0000.val"
+    hora_ejecucion = "05:30"
+    dia            = "*"
   }
 ]
 
 # --- Splunk/Cribl: subscription filters → Kinesis de tf_prcss_batch ---
 splunk_logs_enabled = true
+
+# Compresion de salida. Misma red y mismos roles que el ECS de tf_trnfr_kr (demo/stg).
+zip_ecs_cluster_arn             = "arn:aws:ecs:us-east-1:311141534073:cluster/eec-aws-us-eits-kiro-unzip-stg-ecs"
+zip_ecs_task_definition_family  = "stg-311141534073-Kiro-Zip-task"
+zip_ecs_task_role_arn           = "arn:aws:iam::311141534073:role/BURoleFor-stg-311141534073-Kiro-Unzip-job"
+zip_ecs_execution_role_arn      = "arn:aws:iam::311141534073:role/BURoleFor-stg-311141534073-Kiro-Unzip-exec"
+zip_ecs_subnet_ids              = ["subnet-00ae40e620005f0b1", "subnet-0f3bb29d84b3771d2", "subnet-0ae926d3264fe842b"]
+zip_ecs_security_group_ids      = ["sg-00bd34f4d61493f52"]
+zip_ecs_assign_public_ip        = "DISABLED"

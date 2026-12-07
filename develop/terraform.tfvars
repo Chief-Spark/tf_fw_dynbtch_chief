@@ -78,17 +78,74 @@ redshift_targets = {
   }
   # RECONOCER - Cluster provisionado CROSS-ACCOUNT (cuenta 647096294147).
   # Requiere el rol remoto desplegado en la cuenta destino (assume_role_arn).
-  # RECONOCER = {
-  #   type              = "provisioned"
-  #   database          = "dba_rncr_batch"
-  #   cluster_id        = "eec-aws-us-eits-reconocerbatch-dev-redshift"
-  #   user              = "user_sp"
-  #   assume_role_arn   = "arn:aws:iam::647096294147:role/BURoleFor-dev-647096294147-reconocerbatch-redshift-xacctRole"
-  #   database_arn      = "arn:aws:redshift:us-east-1:647096294147:dbname:*/dba_rncr_batch"
-  #   database_user_arn = "arn:aws:redshift:us-east-1:647096294147:dbuser:*/user_sp"
-  # }
+  RECONOCER = {
+    type              = "provisioned"
+    database          = "dba_rncr_batch"
+    cluster_id        = "eec-aws-us-eits-reconocerbatch-dev-redshift"
+    user              = "user_sp"
+    assume_role_arn   = "arn:aws:iam::647096294147:role/BURoleFor-dev-647096294147-reconocerbatch-redshift-xacctRole"
+    database_arn      = "arn:aws:redshift:us-east-1:647096294147:dbname:*/dba_rncr_batch"
+    database_user_arn = "arn:aws:redshift:us-east-1:647096294147:dbuser:*/user_sp"
+  }
 }
 
+# =====================================================================
+# EMR Serverless - registro de destinos (cross-account).
+# Las claves son los valores validos de `emr_target` en los YML.
+# Patron PROBADO de punta a punta en el PoC cross-account del TL
+# (POC-STEPFUNCTION-EMR-SERVERLESS-CROSS-ACCOUNT.md): SFN en 651706752126 ->
+# Credentials.RoleArn -> rol xacct en 647096294147 -> startJobRun.sync -> job PySpark OK.
+#
+# ROLES (dos distintos, con funciones distintas):
+#  - assume_role_arn    : rol que la Step Function ASUME en la 147 (Credentials.RoleArn). Rol xacct del framework.
+#  - execution_role_arn : rol que EMR Serverless usa para CORRER el job (runtime). BURoleForEMRServerless_SPLatam.
+#
+# DEPENDENCIAS EXTERNAS (no requieren volver a desplegar este repo):
+#  1. El xacct debe confiar en BURoleFor-dev-651706752126-fwdynbtch-chldbtchRole; sin eso el AssumeRole
+#     falla con "is not authorized to assume the task state's role".
+#  2. El xacct debe tener iam:PassRole sobre el execution role (SPLatam), con iam:PassedToService =
+#     emr-serverless.amazonaws.com; sin este permiso StartJobRun falla en PassRole.
+#  3. SPLatam debe poder leer el bucket del script (dev-647096294147-rcncr-ws5-emrserverless) y, si el job usa
+#     los buckets/KMS del framework, tener S3/KMS sobre ellos (lado identidad: lo gestiona infra; este Terraform
+#     solo autoriza el lado recurso: bucket policies y KMS del framework).
+#  4. Subir example_job.py (raiz del bucket dev-647096294147-rcncr-ws5-emrserverless).
+#  5. Los roles execution y xacct deben existir en 647096294147: este Terraform los nombra como principals en
+#     las bucket policies y la KMS del framework (AWS valida que existan).
+# =====================================================================
+emr_targets = {
+  CONTACTDATASTDR = {
+    application_id  = "00g9gc73posr6j09" # reconocer-dev-emr-serverless (emr-7.1.0, arm64), pre-existente
+    application_arn = "arn:aws:emr-serverless:us-east-1:647096294147:/applications/00g9gc73posr6j09"
+    # Rol de EJECUCION del job (runtime), confirmado por el TL. Pre-existente (infra). Solo se referencia.
+    # Su trust solo acepta a emr-serverless.amazonaws.com y ops.emr-serverless.amazonaws.com (verificado
+    # el 26-oct-2026): lo usa EMR para correr el job; NO se puede asumir desde la Step Function.
+    # Anterior (PoC): "arn:aws:iam::647096294147:role/BURoleFor-dev-647096294147-rcncr-ws5-emr-exec"
+    execution_role_arn = "arn:aws:iam::647096294147:role/BURoleForEMRServerless_SPLatam"
+    # Rol cross-account del framework que la SFN ASUME (Credentials.RoleArn), en la cuenta del EMR.
+    assume_role_arn = "arn:aws:iam::647096294147:role/BURoleFor-dev-647096294147-rcncr-ws5-fwdynbtch-emr-xacct"
+    # Script y dependencias del job de estandarizacion indicados por el TL.
+    # Confirmar que el execution role SPLatam tenga acceso de lectura a estos objetos.
+    entry_point = "s3://dev-647096294147-emrsless-reconocer-lib/scripts/classesTest.py"
+    spark_submit_parameters = "--conf spark.jars=s3://dev-647096294147-emrsless-reconocer-lib/jars/address-standardization-j17-1.1.3.jar,s3://dev-647096294147-emrsless-reconocer-lib/jars/jackson-databind-2.18.9.jar,s3://dev-647096294147-emrsless-reconocer-lib/jars/jackson-core-2.18.9.jar,s3://dev-647096294147-emrsless-reconocer-lib/jars/jackson-annotations-2.18.9.jar"
+    # Como el PoC: logs administrados por EMR, sin CloudWatch ni S3 adicionales.
+    managed_persistence_enabled = true
+    # El PoC corrio SIN Tags (no son necesarios para correr). Habilitar solo si se exigen:
+    # tags = { AppID = "26099", CostString = "1850.CO.600.402014" }
+    # glue_catalog_id = "<CUENTA_GLUE_CATALOG>" # solo si el job lee tablas Glue
+  }
+  # Estandarizacion de direcciones de Validacion (PP1001000007) con rol de ejecucion propio de Reconocer.
+  # Su execution_role_arn entra solo en las bucket policies (definition/result/source) y en la KMS del framework.
+  # El rol lo crea tf_rcncr_ws5_infra (SLCOPRBA-2249). CONTACTDATASTDR (SPLatam) se retira cuando este destino funcione.
+  CONTACTDATASTDR_EXEC = {
+    application_id              = "00g9gc73posr6j09"
+    application_arn             = "arn:aws:emr-serverless:us-east-1:647096294147:/applications/00g9gc73posr6j09"
+    execution_role_arn          = "arn:aws:iam::647096294147:role/BURoleFor-dev-647096294147-rcncr-ws5-fwdynbtch-emr-exec"
+    assume_role_arn             = "arn:aws:iam::647096294147:role/BURoleFor-dev-647096294147-rcncr-ws5-fwdynbtch-emr-xacct"
+    entry_point                 = "s3://dev-651706752126-fwdynbtch-dynamic-batch-definition-repository/scripts/estandarizar_direcciones.py"
+    spark_submit_parameters     = "--conf spark.jars=s3://dev-651706752126-fwdynbtch-dynamic-batch-definition-repository/jars/address-standardization-j17-1.1.3.jar,s3://dev-651706752126-fwdynbtch-dynamic-batch-definition-repository/jars/jackson-databind-2.18.9.jar,s3://dev-651706752126-fwdynbtch-dynamic-batch-definition-repository/jars/jackson-core-2.18.9.jar,s3://dev-651706752126-fwdynbtch-dynamic-batch-definition-repository/jars/jackson-annotations-2.18.9.jar --py-files s3://dev-651706752126-fwdynbtch-dynamic-batch-definition-repository/scripts/similitud_direcciones.py --conf spark.reconocer.bucket=dev-651706752126-fwdynbtch-dynamic-batch-result-repository"
+    managed_persistence_enabled = true
+  }
+}
 # Definicion de variables relacionadas a la tabla Dynamo de logs
 dynamo_logs_table_name = "eec-aws-us-eits-procesosbatch-dev-fwdynbtch_logs"
 dynamo_logs_arn        = "arn:aws:dynamodb:us-east-1:651706752126:table/eec-aws-us-eits-procesosbatch-dev-fwdynbtch_logs"
@@ -195,9 +252,50 @@ scheduled_batch_executions = [
     ruta           = "PE0277/datval1776972640-930277-2304.val"
     hora_ejecucion = "05:00"
     dia            = "MON"
-  }  
+  },
+  {
+    ruta           = "PE0273/datval1780355039000-692-0000.val"
+    hora_ejecucion = "08:00"
+    dia            = "*"
+  },
+  {
+    ruta           = "PE0273/datval1780355039000-692-0000.val"
+    hora_ejecucion = "09:30"
+    dia            = "*"
+  },
+  {
+    ruta           = "PE0273/datval1780355039000-692-0000.val"
+    hora_ejecucion = "11:00"
+    dia            = "*"
+  },
+  {
+    ruta           = "PE0273/datval1780355039000-692-0000.val"
+    hora_ejecucion = "12:30"
+    dia            = "*"
+  },
+  {
+    ruta           = "PE0273/datval1780355039000-692-0000.val"
+    hora_ejecucion = "14:00"
+    dia            = "*"
+  },
+  {
+    ruta           = "PE0273/datval1780355039000-692-0000.val"
+    hora_ejecucion = "15:30"
+    dia            = "*"
+  }
 ]
 
 # --- Splunk/Cribl: subscription filters → Kinesis de tf_prcss_batch ---
 splunk_logs_enabled = true
+
+
+
+# Compresion de salida. Misma red y mismos roles que el ECS de tf_trnfr_kr (dev).
+zip_ecs_cluster_arn             = "arn:aws:ecs:us-east-1:651706752126:cluster/eec-aws-us-eits-kiro-unzip-dev-ecs"
+zip_ecs_task_definition_family  = "dev-651706752126-Kiro-Zip-task"
+zip_ecs_task_role_arn           = "arn:aws:iam::651706752126:role/BURoleFor-dev-651706752126-Kiro-Unzip-job"
+zip_ecs_execution_role_arn      = "arn:aws:iam::651706752126:role/BURoleFor-dev-651706752126-Kiro-Unzip-exec"
+zip_ecs_subnet_ids              = ["subnet-0eb88c6e62428b5e3", "subnet-0f24d81957b694d78", "subnet-03be60e58c21d9aa7"]
+zip_ecs_security_group_ids      = ["sg-099bc6e09c815a997"]
+zip_ecs_assign_public_ip        = "DISABLED"
 

@@ -47,6 +47,30 @@ class Settings(BaseSettings):
     # Debe coincidir con el nombre de la env var inyectada en lambda.tf.
     redshift_targets_json: str = ""
 
+    # EMR Serverless - Registro de destinos (opt-in).
+    # JSON string opcional: mapa de "nombre_destino" -> configuración de la aplicación
+    # EMR Serverless ya existente (application_id, execution_role_arn, entry_point, ...).
+    # Si está vacío, no hay destinos EMR disponibles y ningún YAML puede usar pasos EMR,
+    # preservando el comportamiento actual (solo Redshift/Glue).
+    emr_targets_json: str = ""
+
+    # Lambda que enciende y apaga clusters provisionados cuando el YAML
+    # define procesos.gestionar_cluster. Vacío si el despliegue no la inyecta.
+    cluster_manager_lambda_arn: str = ""
+
+    # Job de Glue que arma el Excel (alistamiento). Vacío si el despliegue no lo crea: en
+    # ese caso un YAML con `salidas.alistamiento` falla en el build en vez de omitir el Excel.
+    # Mapea a la env var ALISTAMIENTO_GLUE_JOB_NAME; debe coincidir con lambda.tf.
+    alistamiento_glue_job_name: str = ""
+
+    # Job de Glue de la UNIFICACION en modo Excel (formato: xlsx): concatena las salidas como CSV
+    # en un prefijo intermedio para que el job de alistamiento las convierta. Lo usa el paso
+    # UnifyFilesGlueJob SOLO de los productos con `salidas.alistamiento`; los demas siguen usando
+    # `glue_job_name`. Vacío si el despliegue no lo crea: en ese caso un YAML con alistamiento falla
+    # en el build en vez de caer en silencio en el job compartido, que no tiene el modo Excel.
+    # Mapea a la env var GLUE_JOB_NAME_XLSX; debe coincidir con lambda.tf.
+    glue_job_name_xlsx: str = ""
+
     timezone: ZoneInfo = ZoneInfo("America/Bogota")
     aws_lambda_function_name: str
 

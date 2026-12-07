@@ -71,18 +71,6 @@ module "s3_dynamic_batch_definition_repository" {
 
 }
 
-resource "aws_s3_object" "dynamic_process_definitions" {
-  for_each = fileset("${path.module}/../src/dynamicProcessDefinitions/", "*")
-  bucket   = module.s3_dynamic_batch_definition_repository.s3_bucket_id
-  key      = each.value
-  source   = "${path.module}/../src/dynamicProcessDefinitions/${each.value}"
-  etag     = filemd5("${path.module}/../src/dynamicProcessDefinitions/${each.value}")
-  depends_on = [
-    module.s3_dynamic_batch_definition_repository,
-    //aws_kms_key_policy.project_roles_policy
-  ]
-}
-
 module "s3_dynamic_batch_result_repository" {
   source                    = "git::https://code.experian.local/scm/EUCES/eits-tf-aws-s3.git?ref=2.15.0"
   bucket_name               = local.s3_result_repository_name

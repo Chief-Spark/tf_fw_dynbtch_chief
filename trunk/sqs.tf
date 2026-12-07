@@ -148,6 +148,77 @@ module "send_email_log_sqs" {
   tags                       = local.combined_tags
 }
 
+# Avisos de pause/resume del cluster en otra cuenta. El topic SNS de esa cuenta
+# publica aqui; la Lambda cluster-manager cierra el task token.
+resource "aws_sqs_queue" "redshift_cluster_events" {
+  name                       = "${local.resource_prefix}-redshift-cluster-events"
+  message_retention_seconds  = 345600
+  visibility_timeout_seconds = 180
+  sqs_managed_sse_enabled    = true
+  tags                       = local.combined_tags
+}
+
+data "aws_iam_policy_document" "redshift_cluster_events_sqs" {
+  dynamic "statement" {
+    for_each = length(local.redshift_cluster_event_topic_arns) > 0 ? [1] : []
+    content {
+      sid       = "AllowClusterEventSnsSendMessage"
+      effect    = "Allow"
+      actions   = ["sqs:SendMessage"]
+      resources = [aws_sqs_queue.redshift_cluster_events.arn]
+
+      principals {
+        type        = "Service"
+        identifiers = ["sns.amazonaws.com"]
+      }
+
+      condition {
+        test     = "ArnEquals"
+        variable = "aws:SourceArn"
+        values   = local.redshift_cluster_event_topic_arns
+      }
+    }
+  }
+
+  # sns:Subscribe lo ejecuta el rol de Jenkins en la cuenta del topic. Sin este
+  # statement la confirmación de la suscripción cross-account se queda pendiente.
+  dynamic "statement" {
+    for_each = length(local.redshift_cluster_event_topic_arns) > 0 && length(lookup(local.reconocer_jenkins_roles_by_stage, var.stage, [])) > 0 ? [1] : []
+    content {
+      sid    = "AllowTopicAccountSubscribe"
+      effect = "Allow"
+      actions = [
+        "sqs:ReceiveMessage",
+        "sqs:SendMessage",
+        "sqs:GetQueueAttributes",
+        "sqs:GetQueueUrl",
+      ]
+      resources = [aws_sqs_queue.redshift_cluster_events.arn]
+
+      principals {
+        type        = "AWS"
+        identifiers = lookup(local.reconocer_jenkins_roles_by_stage, var.stage, [])
+      }
+    }
+  }
+}
+
+resource "aws_sqs_queue_policy" "redshift_cluster_events" {
+  count     = length(local.redshift_cluster_event_topic_arns) > 0 ? 1 : 0
+  queue_url = aws_sqs_queue.redshift_cluster_events.url
+  policy    = data.aws_iam_policy_document.redshift_cluster_events_sqs.json
+}
+
+resource "aws_lambda_event_source_mapping" "cluster_manager_from_sqs" {
+  event_source_arn                   = aws_sqs_queue.redshift_cluster_events.arn
+  function_name                      = module.lambda_dynamic_batch_cluster_manager.arn
+  enabled                            = true
+  batch_size                         = 1
+  maximum_batching_window_in_seconds = 0
+
+  depends_on = [aws_sqs_queue_policy.redshift_cluster_events]
+}
+
 resource "aws_lambda_event_source_mapping" "send_email_log_from_sqs" {
   event_source_arn                   = module.send_email_log_sqs.queue_arn
   function_name                      = module.lambda_dynamic_batch_send_email_log.arn

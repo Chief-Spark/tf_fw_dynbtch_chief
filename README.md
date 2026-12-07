@@ -1,5 +1,6 @@
 # Framework de Procesos Batch Dinámicos - Terraform
 
+
 Sistema de procesamiento de lotes dinámicos en AWS que permite la ejecución flexible de procesos batch mediante definiciones YAML, orquestación con Step Functions y procesamiento paralelo con Redshift.
 
 ## 📑 Tabla de Contenidos
@@ -74,6 +75,7 @@ tf_fw_dynbtch_macondo_clean/
 │   └── README.md                  # 📖 Documentación completa del ambiente production
 │
 ├── src/                           # Código fuente de funciones Lambda
+│   ├── dynamicBatchAlistamiento/  # Glue job de alistamiento (CSV -> Excel, tras output_merge)
 │   ├── dynamicBatchBuilder/       # Constructor de Step Functions dinámicas
 │   ├── dynamicBatchNotifier/      # Sistema de notificaciones
 │   ├── dynamicBatchOutputMerge/   # Script de consolidación para Glue

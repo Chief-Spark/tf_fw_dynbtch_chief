@@ -162,6 +162,16 @@ output "iam_dynamic_batch_glue_role_name" {
   value       = module.iam_dynamic_batch_glue.role_name
 }
 
+output "dynamic_batch_cluster_manager_arn" {
+  description = "ARN of the Lambda that pauses and resumes Redshift clusters"
+  value       = module.lambda_dynamic_batch_cluster_manager.arn
+}
+
+output "iam_dynamic_batch_cluster_manager_role_arn" {
+  description = "Rol con el que la Lambda enciende y apaga el cluster. Es el mismo del actualizador de estado, que ya lee la Dynamo cifrada. La cuenta destino debe confiar en este rol."
+  value       = module.iam_dynamic_batch_stored_procedure_status_updater.role_arn
+}
+
 # Dynamic Batch Notifier
 output "dynamic_batch_notifier_arn" {
   description = "ARN of the dynamic batch notifier Lambda function"

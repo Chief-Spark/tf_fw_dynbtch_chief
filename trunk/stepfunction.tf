@@ -69,7 +69,8 @@ module "stepfunction_dynamic_batch_main_batch" {
           "Payload" = {
             "fullPath.$"      = "$.fullPath",
             "taskToken.$"     = "$$.Task.Token",
-            "mainBatchUUID.$" = "$.mainBatchUUID"
+            "mainBatchUUID.$" = "$.mainBatchUUID",
+            "executionName.$" = "$$.Execution.Name"
           }
         },
         ResultPath     = "$.builderResult",
@@ -86,6 +87,7 @@ module "stepfunction_dynamic_batch_main_batch" {
         Resource = "arn:aws:states:::states:startExecution.waitForTaskToken",
         Parameters = {
           "StateMachineArn.$" = "$.builderResult.step_function_arn",
+          "Name.$"            = "$.builderResult.execution_name",
           "Input" = {
             "fileName.$"                                   = "$.fullPath",
             "mainBatchUUID.$"                              = "$.mainBatchUUID",

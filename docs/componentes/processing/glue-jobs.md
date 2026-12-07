@@ -103,6 +103,38 @@ Resultado en S3:
 - **Script fuente**: Se copia desde `../src/dynamicBatchOutputMerge/output_merge.py`
 - **Actualización automática**: ETag MD5 detecta cambios en el script fuente
 
+## Trabajo de Glue: "Dynamic Batch Alistamiento" (CSV → Excel)
+
+Job independiente que **corre después de `output_merge`** y solo para productos con `formato: xlsx` en el bloque `salidas` del YAML. Las configuraciones de Glue (versión, capacidad, timeout, rol) son las mismas que las de `output_merge`.
+
+- **Nombre**: `{stage}-{account_id}-{project_name}-dynamic-batch-alistamiento`
+- **Script**: `s3://[bucket-definiciones]/scripts/alistamiento.py` (fuente: `../src/dynamicBatchAlistamiento/alistamiento.py`)
+- **Módulos auxiliares** (`--extra-py-files`): `object_tracking_writer.py`, `output_s3_utils.py` (compartidos con `output_merge`), `excel_output.py` y los wheels `reconocer_excel`, `openpyxl` y `et_xmlfile` (`src/dynamicBatchAlistamiento/libs/`, generados con `scripts/build-glue-wheels.ps1` o `.sh`)
+- **Argumentos**: los mismos que recibe `output_merge` desde la Step Function (`OUTPUT_BASE_PREFIX`, `FOLDER_CONFIG`, `TRIGGER_KEY`, `NOMBRE_PRODUCTO`, `PAQUETE_ID`) más buckets y tablas por defecto (sin `MAX_WORKERS`)
+
+### Reparto de responsabilidades en modo Excel
+
+| Paso | `output_merge` | `alistamiento` |
+|------|----------------|----------------|
+| Concatenar partes del UNLOAD de OUT1, OUT2 y OUT99 | Sí, como CSV en `<OUTPUT_BASE_PREFIX>_excel/` | No |
+| Validar que existan OUT1, OUT2 y OUT99 del mismo lote y producto | No (solo rechaza mezclar `xlsx` con otros formatos) | Sí |
+| Convertir a un único `<base>_<PPxxxxxxxxxx>.xlsx` en `OUTPUT_BASE_PREFIX` | No | Sí |
+| Borrar CSV intermedios y partes del UNLOAD | No (las conserva para poder reintentar) | Sí, solo después de publicar el `.xlsx` |
+| Copiar al destino final con KMS y publicar `.val`/`.inc` | No | Sí |
+| Registrar en ObjectTracking | No | Sí (`TOTAL_ESPERADO_SALIDA` = 1) |
+
+Sin `xlsx`, `output_merge` hace todo como antes y el paso de alistamiento no existe en la Step Function.
+
+### Flujo en la Step Function
+
+```
+Nivel N → UnifyFilesGlueJob (output_merge) → AlistamientoGlueJob (alistamiento) → NotifySuccess
+```
+
+El builder (`dynamicBatchBuilder`) agrega el paso `AlistamientoGlueJob`, con su `ExecutionRecord` y su `ErrorCheck`, solo cuando alguna carpeta de `salidas` declara `formato: xlsx`. El nombre del job llega a la Lambda en la variable `ALISTAMIENTO_GLUE_JOB_NAME`; si falta, el build falla para esos productos y el resto no se ve afectado. Cualquier error en `UnifyFilesGlueJob` o en `AlistamientoGlueJob` termina en `NotifyFailure`.
+
+Si `alistamiento` falla (por ejemplo, por un encabezado distinto al ESQUEMA), los CSV intermedios y las partes del UNLOAD siguen en S3. Se puede relanzar el job tal cual, sin repetir `output_merge`.
+
 ## Gestión del Script
 
 ### Objeto S3

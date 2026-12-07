@@ -14,16 +14,34 @@ from domain.constants import (
     FILE_NAME_PATTERN,
     SOURCE_FOLDER_PATTERN,
 )
-from domain.exceptions import FolderPathBuildError, FolderPathSuffixBuildError
+from domain.exceptions import (
+    AlistamientoConfigError,
+    FolderPathBuildError,
+    FolderPathSuffixBuildError,
+)
 from domain.services.redshift_target_resolver import (
     build_redshift_arguments,
     get_assume_role_arn,
     load_target_registry,
     resolve_target_name,
 )
+from domain.services import alistamiento_config, emr_retry_policy, emr_target_resolver
 
 
 logger = logging.getLogger(__name__)
+
+_ENABLED_VALUES = {"1", "true", "si", "sí", "yes", "y"}
+
+
+def _is_enabled(value) -> bool:
+    """Interpreta el flag opcional del YAML. Ausente o false no activa el flujo."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return value != 0
+    if isinstance(value, str):
+        return value.strip().lower() in _ENABLED_VALUES
+    return False
 
 
 class StepFunctionDefinitionBuilder:
@@ -41,6 +59,9 @@ class StepFunctionDefinitionBuilder:
         definition_key: str,
         definition_bucket: str,
         glue_job_name: str,
+        cluster_manager_lambda_arn: str = "",
+        alistamiento_glue_job_name: str = "",
+        glue_job_name_xlsx: str = "",
     ):
         """
         Initializes the Step Function Definition Builder.
@@ -52,6 +73,11 @@ class StepFunctionDefinitionBuilder:
             definition_key (str): Key of the YAML file in S3.
             definition_bucket (str): Bucket S3 where the YAML file is located.
             glue_job_name (str): Name of the Glue job.
+            alistamiento_glue_job_name (str): Name of the Glue job that builds the Excel
+                (alistamiento). Only needed by products that declare `salidas.alistamiento`.
+            glue_job_name_xlsx (str): Name of the Glue job that unifies the outputs in Excel
+                mode (formato: xlsx). Used by `UnifyFilesGlueJob` instead of `glue_job_name`
+                ONLY when the product declares `salidas.alistamiento`.
         """
         self.step_function_name = step_function_name
         self.yaml_config = yaml_config
@@ -61,6 +87,9 @@ class StepFunctionDefinitionBuilder:
         self.definition_key = definition_key
         self.definition_bucket = definition_bucket
         self.glue_job_name = glue_job_name
+        self.cluster_manager_lambda_arn = cluster_manager_lambda_arn
+        self.alistamiento_glue_job_name = (alistamiento_glue_job_name or "").strip()
+        self.glue_job_name_xlsx = (glue_job_name_xlsx or "").strip()
 
         # Inicializa atributos adicionales
         self.levels = yaml_config["procesos"]["niveles"]
@@ -70,14 +99,57 @@ class StepFunctionDefinitionBuilder:
         # Registro de destinos Redshift (Escenario C). Si REDSHIFT_TARGETS no está
         # configurado, se deriva de las variables clásicas (ALPHA/NEDA/HYBRID).
         self.redshift_targets = load_target_registry()
+        # `emr_target` a nivel de proceso (global). Opcional: lo heredan los
+        # procedimientos tipo 'emr' que no definan su propio destino.
+        self.emr_target = yaml_config["procesos"].get("emr_target")
+        # Registro de destinos EMR Serverless (opt-in). Vacío si EMR_TARGETS no está
+        # configurado: en ese caso ningún procedimiento puede ser tipo 'emr'.
+        self.emr_targets = emr_target_resolver.load_target_registry()
+        # Paso EMR opcional entre SetVariables y el primer nivel (`procesos.emr_previo`).
+        self.pre_emr = yaml_config["procesos"].get("emr_previo")
         self.output_path_prefix = yaml_config["procesos"]["directorio"]["ruta"]
         self.output_config = yaml_config["procesos"]["salidas"]
         self.enable_output_unification = self.output_config.get("aplica", False)
+        # Alistamiento Excel (`salidas.alistamiento`). None si no aplica. Se valida aquí para
+        # que un bloque mal formado falle en el build y no en la ejecución.
+        self.alistamiento = alistamiento_config.resolve_alistamiento(self.output_config)
         # Modo descubrimiento (opt-in por YAML): las salidas tienen nombres independientes del
         # .val y su cantidad es dinamica, por lo que no se pueden precalcular en el build.
         self.enable_output_discovery = self.output_config.get("descubrir", False)
         self.level_names = [f"Nivel {level['nivel']}" for level in self.levels]
         self.states = {}
+        # `gestionar_cluster` es opcional. Solo enciende/apaga clusters provisionados.
+        self.manage_cluster = _is_enabled(
+            yaml_config["procesos"].get("gestionar_cluster", False)
+        )
+        self.cluster_targets = (
+            self._provisioned_clusters() if self.manage_cluster else []
+        )
+        if self.manage_cluster and self.cluster_targets and not self.cluster_manager_lambda_arn:
+            raise ValueError(
+                "gestionar_cluster está activo pero CLUSTER_MANAGER_LAMBDA_ARN no está configurado"
+            )
+        if self.manage_cluster and not self.cluster_targets:
+            logger.warning(
+                "gestionar_cluster activo sin clusters provisionados; se omite encendido y apagado"
+            )
+
+    def sp_parameters(self) -> dict:
+        """
+        Los 6 parámetros que el framework le pasa a cada Stored Procedure.
+
+        Son los mismos valores, de las mismas fuentes, que usa `render_stored_procedure`
+        para armar el `CALL`. Si cambia uno, hay que cambiar el otro: el alistamiento los
+        recibe para identificar el mismo lote que procesaron los SP.
+        """
+        return {
+            "execution_id": self.file_info.execution_id,
+            "nit": self.nit,
+            "folder_path": self.file_info.folder_path,
+            "client_id": self.file_info.client_id,
+            "billing_id": self.file_info.billing_id,
+            "year_month": self.file_info.year_month,
+        }
 
     def render_stored_procedure(self, step_procedure_name: str) -> str:
         """
@@ -177,12 +249,15 @@ class StepFunctionDefinitionBuilder:
             }
         ]
 
-    def build_glue_step(self) -> dict:
+    def _glue_base_arguments(self) -> dict:
         """
-        Builds the Glue Job step.
+        Builds the five arguments every output Glue job needs to locate a batch's outputs.
+
+        Los usa el job de unificación y, cuando el producto pide alistamiento, también el
+        job del Excel: ambos trabajan sobre las mismas carpetas de `salidas.carpetas`.
 
         Returns:
-            dict: Definition of the Glue Job step.
+            dict: Glue arguments (keys with the `--` prefix).
         """
         if self.enable_output_discovery:
             unifiable_folders = self._build_discovery_config()
@@ -201,22 +276,41 @@ class StepFunctionDefinitionBuilder:
 
         folders_json = json.dumps(unifiable_folders)
 
-        glue_step_name = "UnifyFilesGlueJob"
+        return {
+            "--OUTPUT_BASE_PREFIX": self.output_path_prefix,
+            "--FOLDER_CONFIG": folders_json,
+            # Trigger file key (e.g. PE0742/cliente...val) so Glue can publish .val/.inc
+            # to the 'cargue de bases' bucket only when the batch succeeded.
+            "--TRIGGER_KEY": self.file_info.key,
+            "--NOMBRE_PRODUCTO": self._resolve_nombre_producto(),
+            "--PAQUETE_ID": self.file_info.name_without_extension,
+        }
+
+    def _glue_task_state(
+        self, step_name: str, job_name: str, glue_arguments: dict
+    ) -> dict:
+        """
+        Builds a `glue:startJobRun.sync` Task for an output job.
+
+        Misma forma para la unificación y el alistamiento, para que ambos registren su
+        resultado y su error igual que cualquier otro paso del flujo.
+
+        Args:
+            step_name (str): Name of the state (also used as `failedStep` on error).
+            job_name (str): Glue job to run.
+            glue_arguments (dict): Job arguments (keys with the `--` prefix).
+
+        Returns:
+            dict: `{step_name: <Task state>}`, with `End: True` (the caller rewires it).
+        """
+        glue_step_name = step_name
         return {
             glue_step_name: {
                 "Type": "Task",
                 "Resource": "arn:aws:states:::glue:startJobRun.sync",
                 "Arguments": {
-                    "JobName": self.glue_job_name,
-                    "Arguments": {
-                        "--OUTPUT_BASE_PREFIX": self.output_path_prefix,
-                        "--FOLDER_CONFIG": folders_json,
-                        # Trigger file key (e.g. PE0742/cliente...val) so Glue can publish .val/.inc
-                        # to the 'cargue de bases' bucket only when the batch succeeded.
-                        "--TRIGGER_KEY": self.file_info.key,
-                        "--NOMBRE_PRODUCTO": self._resolve_nombre_producto(),
-                        "--PAQUETE_ID": self.file_info.name_without_extension,
-                    },
+                    "JobName": job_name,
+                    "Arguments": glue_arguments,
                 },
                 "Output": {
                     "resourceTaskToken": "{% $states.context.Task.Token %}",
@@ -234,6 +328,116 @@ class StepFunctionDefinitionBuilder:
                 "End": True,
             }
         }
+
+    def build_glue_step(self) -> dict:
+        """
+        Builds the Glue Job step that unifies the outputs of the batch.
+
+        Un producto SIN `salidas.alistamiento` usa el job de unificación compartido
+        (`glue_job_name`), exactamente como antes. Un producto CON alistamiento usa el job de
+        unificación en modo Excel (`glue_job_name_xlsx`), que deja los CSV en un prefijo
+        intermedio para el job de alistamiento. El job compartido no tiene ese modo, así que no
+        se admite el reemplazo silencioso: sin `glue_job_name_xlsx` el build falla.
+
+        Returns:
+            dict: Definition of the Glue Job step.
+
+        Raises:
+            AlistamientoConfigError: the product asks for alistamiento but there is no
+                Excel-mode unification job configured.
+        """
+        job_name = self.glue_job_name
+        if self.alistamiento is not None:
+            self._require_xlsx_unification_job()
+            job_name = self.glue_job_name_xlsx
+        return self._glue_task_state(
+            "UnifyFilesGlueJob", job_name, self._glue_base_arguments()
+        )
+
+    def build_alistamiento_step(self) -> dict:
+        """
+        Builds the Glue Job step that builds the Excel (alistamiento) from the unified outputs.
+
+        Es un job APARTE del de unificación: el Excel junta N salidas en un solo entregable
+        y necesita memoria y dependencias (openpyxl) que el job compartido por todos los
+        productos no debe cargar. Corre después de la unificación y solo si el producto
+        declara `salidas.alistamiento`.
+
+        Recibe los cinco argumentos de la unificación (para ubicar las salidas), la
+        plantilla y los seis datos del lote que reciben los Stored Procedures.
+
+        Returns:
+            dict: Definition of the alistamiento Glue Job step.
+
+        Raises:
+            AlistamientoConfigError: the product asks for alistamiento but there is no
+                alistamiento job configured.
+        """
+        if self.alistamiento is None:
+            raise AlistamientoConfigError(
+                "build_alistamiento_step() requiere 'salidas.alistamiento' activo."
+            )
+        self._require_alistamiento_job()
+        glue_arguments = self._glue_base_arguments()
+        glue_arguments.update(
+            self.alistamiento.glue_arguments(
+                self.definition_bucket, self.sp_parameters()
+            )
+        )
+        return self._glue_task_state(
+            self.ALISTAMIENTO_STEP_NAME, self.alistamiento_glue_job_name, glue_arguments
+        )
+
+    def _require_alistamiento_job(self) -> None:
+        """Falla si hay alistamiento pero el Builder no sabe qué job de Glue lo ejecuta."""
+        if not self.alistamiento_glue_job_name:
+            raise AlistamientoConfigError(
+                "'salidas.alistamiento' está activo pero el Builder no tiene el nombre del "
+                "job de Glue del alistamiento (variable de entorno "
+                "ALISTAMIENTO_GLUE_JOB_NAME). Se falla aquí en vez de omitir el Excel en "
+                "silencio."
+            )
+
+    def _require_xlsx_unification_job(self) -> None:
+        """Falla si hay alistamiento pero el Builder no sabe qué job unifica en modo Excel."""
+        if not self.glue_job_name_xlsx:
+            raise AlistamientoConfigError(
+                "'salidas.alistamiento' está activo pero el Builder no tiene el nombre del "
+                "job de Glue que unifica en modo Excel (variable de entorno "
+                "GLUE_JOB_NAME_XLSX). Se falla aquí en vez de usar el job de unificación "
+                "compartido, que no deja los CSV para el alistamiento."
+            )
+
+    def _add_glue_job_states(
+        self,
+        states: dict,
+        glue_step: dict,
+        step_name: str,
+        success_next: str | None = None,
+    ) -> None:
+        """
+        Adds a Glue Task with its execution record and error check to `states`.
+
+        Args:
+            states (dict): State machine states being built (modified in place).
+            glue_step (dict): `{step_name: <Task>}` from `_glue_task_state`.
+            step_name (str): Name of the Task state.
+            success_next (str | None): State after a successful run. By default, the end of
+                the flow (`_success_next`).
+        """
+        states[step_name] = glue_step[step_name]
+
+        # Remove End: True and add transition to execution record
+        states[step_name].pop("End", None)
+        states[step_name]["Next"] = f"{step_name}ExecutionRecord"
+
+        # Add execution record state for Glue job
+        record = self.build_execution_record_state(step_name, is_glue=True)
+        states[f"{step_name}ExecutionRecord"] = record[f"{step_name}ExecutionRecord"]
+
+        # Add error check state for Glue job
+        error_check = self.build_glue_error_check_state(step_name, success_next)
+        states[f"{step_name}ErrorCheck"] = error_check[f"{step_name}ErrorCheck"]
 
     def build_redshift_state(
         self, step_name: str, stored_procedure_call: str, step_pipeline=None
@@ -291,6 +495,183 @@ class StepFunctionDefinitionBuilder:
             state["Credentials"] = {"RoleArn": assume_role_arn}
 
         return {step_name: state}
+
+    def build_emr_state(
+        self,
+        step_name: str,
+        proc: dict,
+        policy: "emr_retry_policy.EmrRetryPolicy | None" = None,
+        attempt_var: str = emr_retry_policy.ATTEMPT_VAR,
+    ) -> dict:
+        """
+        Builds a state to run an EMR Serverless job (synchronous).
+
+        Genera un estado `emr-serverless:startJobRun.sync`: Step Functions arranca el job
+        y espera (síncrono) a que finalice, igual patrón que el estado Glue. La aplicación
+        EMR y su execution role ya existen; se referencian por ARN/ID desde EMR_TARGETS.
+
+        El destino se resuelve por prioridad: `emr_target` por-procedimiento >
+        `emr_target` por-proceso > destino por defecto del registro.
+
+        Args:
+            step_name (str): Name of the step.
+            proc (dict): Procedure configuration from YAML (campos EMR opcionales).
+            policy (EmrRetryPolicy | None): política de reintentos/timeout ya resuelta;
+                si es None se resuelve desde `proc` (`reintentos`, `timeout_segundos`).
+            attempt_var (str): nombre de la variable de estado con los intentos fallidos.
+
+        Returns:
+            dict: Definition of the EMR Serverless state.
+        """
+        step_emr_target = proc.get("emr_target")
+        target_name = emr_target_resolver.resolve_target_name(
+            step_emr_target, self.emr_target
+        )
+
+        # Nombre legible de la ejecución: <producto>-<paquete>-<step> (sin espacios).
+        execution_name = re.sub(
+            r"[^A-Za-z0-9._-]", "_",
+            f"{self.file_info.product_id}-{self.file_info.name_without_extension}-{step_name}",
+        )[:63]
+
+        arguments = emr_target_resolver.build_emr_arguments(
+            registry=self.emr_targets,
+            target_name=target_name,
+            entry_point=proc.get("entry_point"),
+            entry_point_arguments=emr_target_resolver.render_entry_point_arguments(
+                proc.get("entry_point_arguments"), self._emr_placeholder_context()
+            ),
+            spark_submit_parameters=proc.get("spark_submit_parameters"),
+            execution_name=execution_name,
+        )
+        logger.info(
+            "Step '%s' enrutado al destino EMR Serverless '%s'", step_name, target_name
+        )
+
+        policy = policy or emr_retry_policy.resolve_retry_policy(proc)
+
+        catch = {
+            "ErrorEquals": ["States.ALL"],
+            "Output": {
+                "error": "{% $states.errorOutput %}",
+                "failedStep": step_name,
+            },
+            "Next": f"{step_name}ExecutionRecord",
+        }
+        if policy.retries_enabled:
+            # Cuenta intentos fallidos en una variable local de la rama (la inicializa
+            # `<step>RetryInit`); el ErrorCheck decide si reintenta con ese contador.
+            catch["Assign"] = {attempt_var: f"{{% ${attempt_var} + 1 %}}"}
+
+        state = {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::emr-serverless:startJobRun.sync",
+            "Arguments": arguments,
+            "Output": {
+                "jobRunId": "{% $states.result.JobRunId %}",
+            },
+            "Catch": [catch],
+            "Next": f"{step_name}ExecutionRecord",
+        }
+        # Tope de duración por intento; al vencer, Step Functions cancela el job run y
+        # el error (States.Timeout) entra al mismo flujo de Catch/reintento.
+        if policy.timeout_seconds is not None:
+            state["TimeoutSeconds"] = policy.timeout_seconds
+
+        # Cross-account: `Credentials` es un campo del Task state (no de Arguments).
+        credentials = emr_target_resolver.build_task_credentials(
+            self.emr_targets, target_name
+        )
+        if credentials:
+            state["Credentials"] = credentials
+
+        return {step_name: state}
+
+    def build_emr_execution_record_state(
+        self,
+        step_name: str,
+        policy: "emr_retry_policy.EmrRetryPolicy | None" = None,
+        attempt_var: str = emr_retry_policy.ATTEMPT_VAR,
+    ) -> dict:
+        """
+        Builds an execution logging state in DynamoDB for an EMR step (JSONata).
+
+        Espejo de build_execution_record_state, pero para recursos EMR Serverless:
+        registra en DynamoDB el resultado del job (éxito o error) y transiciona al
+        ErrorCheck del step.
+
+        Con reintentos habilitados, cada intento (fallido o exitoso) genera su propio
+        registro (el SK incluye `$now()`) con los atributos `attempt` y `maxAttempts`.
+
+        Args:
+            step_name (str): Name of the step.
+            policy (EmrRetryPolicy | None): política del paso; None = sin atributos de intento.
+
+        Returns:
+            dict: Definition of the EMR execution record state.
+        """
+        next_state = f"{step_name}ErrorCheck"
+        resource_name = "EMRServerless"
+        # `error` es un objeto {Error, Cause}; un atributo "S" de DynamoDB exige texto.
+        log_message = (
+            "{% $exists($states.input.error) ? $string($states.input.error) "
+            ": 'Ejecutado correctamente' %}"
+        )
+
+        dynamo_item = {
+            "PK": {"S": "{% $productId %}"},
+            "SK": {"S": "{% $mainBatchUUID & '#" + resource_name + "#' & $now() %}"},
+            "createdDate": {"S": "{% $substring($now(), 0, 10) %}"},
+            "timeStampEvent": {"S": "{% $now() %}"},
+            "executionUUID": {"S": "{% $mainBatchUUID %}"},
+            "logMessage": {"S": log_message},
+            "taskToken": {"S": ""},
+            "bizagiID": {"S": self.file_info.execution_id},
+            "BizagiID#TimeStamp": {
+                "S": f"{{% '{self.file_info.execution_id}' & '#' & $now() %}}"
+            },
+            "clientID": {"S": self.file_info.client_id[:-3]},
+            "stateMachineExecutionArn": {"S": "{% $states.context.Execution.Id %}"},
+            "resourceName": {"S": resource_name},
+            "jobRunId": {
+                "S": "{% $exists($states.input.jobRunId) ? $states.input.jobRunId : '' %}"
+            },
+        }
+
+        if policy is not None and policy.retries_enabled:
+            # `$<attempt_var>` = intentos fallidos acumulados. Si este registro es de un
+            # fallo, ese valor ya incluye el intento que acaba de fallar; si es de un
+            # éxito, el intento exitoso es el siguiente.
+            dynamo_item["attempt"] = {
+                "S": (
+                    f"{{% $string($exists($states.input.error) ? ${attempt_var} "
+                    f": ${attempt_var} + 1) %}}"
+                )
+            }
+            dynamo_item["maxAttempts"] = {"S": str(policy.max_attempts)}
+
+        return {
+            f"{step_name}ExecutionRecord": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::aws-sdk:dynamodb:putItem",
+                "Arguments": {
+                    "TableName": settings.main_batch_event_table,
+                    "Item": dynamo_item,
+                },
+                "Output": "{% $states.input %}",
+                "Catch": [
+                    {
+                        "ErrorEquals": ["States.ALL"],
+                        "Output": {
+                            "error": "{% $states.errorOutput %}",
+                            "failedStep": f"{step_name}ExecutionRecord",
+                        },
+                        "Next": next_state,
+                    }
+                ],
+                "Next": next_state,
+            }
+        }
 
     def build_describe_statement_state(
         self, step_name: str, assume_role_arn: str | None = None
@@ -394,7 +775,8 @@ class StepFunctionDefinitionBuilder:
             dict: Definition of the execution record state.
         """
         next_state = f"{step_name}ErrorCheck"
-        resource_name = "UnifyFilesGlueJob" if is_glue else "RedshiftData"
+        # Para Glue el recurso se llama como el paso (UnifyFilesGlueJob, AlistamientoGlueJob).
+        resource_name = step_name if is_glue else "RedshiftData"
 
         if is_glue:
             log_message = "{% $exists($states.input.error) ? $states.input.error : 'Ejecutado correctamente' %}"
@@ -478,12 +860,16 @@ class StepFunctionDefinitionBuilder:
             f"{step_name}End": {"Type": "Pass", "End": True},
         }
 
-    def build_glue_error_check_state(self, step_name: str) -> dict:
+    def build_glue_error_check_state(
+        self, step_name: str, success_next: str | None = None
+    ) -> dict:
         """
         Build an error check state.
 
         Args:
             step_name (str): Name of the step.
+            success_next (str | None): State to go to when the step succeeded. By default,
+                the end of the flow (`_success_next`).
 
         Returns:
             dict: Definition of the error check state for Glue.
@@ -498,10 +884,10 @@ class StepFunctionDefinitionBuilder:
                             "Error": f"{{% '{self.step_function_name}' & '|' & $states.input.failedStep & '|' & $states.input.error.Error  %}}",
                             "Cause": "{% $states.input.error.Cause %}",
                         },
-                        "Next": "NotifyFailure",
+                        "Next": self._failure_next(),
                     }
                 ],
-                "Default": "NotifySuccess",
+                "Default": success_next or self._success_next(),
             },
         }
 
@@ -554,6 +940,154 @@ class StepFunctionDefinitionBuilder:
             "End": True,
         }
 
+    def _success_next(self) -> str:
+        """Estado siguiente cuando el proceso termina bien."""
+        if self.cluster_targets:
+            return "PauseRedshiftClusterRequest"
+        return "NotifySuccess"
+
+    def _failure_next(self) -> str:
+        """Estado siguiente cuando el proceso falla. Apaga el cluster si se encendió."""
+        if self.cluster_targets:
+            return "PauseRedshiftClusterOnFailure"
+        return "NotifyFailure"
+
+    def _provisioned_clusters(self) -> list:
+        """Clusters provisionados usados por el proceso. Serverless no se enciende ni se apaga."""
+        target_names = set()
+        for level in self.levels:
+            for proc in level.get("procedimientos", []):
+                target_names.add(resolve_target_name(proc.get("pipeline"), self.pipeline))
+
+        clusters = []
+        seen = set()
+        for target_name in sorted(target_names):
+            target = self.redshift_targets.get(target_name)
+            if target is None:
+                continue
+            if str(target.get("type", "")).lower() != "provisioned":
+                continue
+            cluster_id = str(target.get("cluster_id") or "").strip()
+            if not cluster_id or cluster_id in seen:
+                continue
+            seen.add(cluster_id)
+            entry = {"clusterIdentifier": cluster_id}
+            assume_role_arn = str(target.get("assume_role_arn") or "").strip()
+            if assume_role_arn:
+                entry["assumeRoleArn"] = assume_role_arn
+            clusters.append(entry)
+        return clusters
+
+    def add_cluster_power_states(
+        self,
+        states: dict,
+        action: str,
+        entry_name: str,
+        next_state: str,
+        on_error: str,
+        restore_failure: bool = False,
+    ) -> None:
+        """Encadena petición, choice y espera por evento para cada cluster provisionado."""
+        final_next = next_state
+        if restore_failure:
+            states[f"{entry_name}Restore"] = {
+                "Type": "Pass",
+                "Output": "{% $batchFailure %}",
+                "Next": next_state,
+            }
+            final_next = f"{entry_name}Restore"
+            states[entry_name] = {
+                "Type": "Pass",
+                "Assign": {"batchFailure": "{% $states.input %}"},
+                "Next": self._cluster_request_name(entry_name, 0),
+            }
+
+        error_next = final_next if restore_failure else on_error
+        following = final_next
+        for index in reversed(range(len(self.cluster_targets))):
+            cluster = self.cluster_targets[index]
+            request_name = self._cluster_request_name(entry_name, index)
+            choice_name = f"{request_name}Choice"
+            wait_name = f"{request_name}Wait"
+            states[request_name] = self._cluster_request_state(
+                action, cluster, choice_name, error_next
+            )
+            states[choice_name] = {
+                "Type": "Choice",
+                "Choices": [
+                    {
+                        "Condition": "{% $states.input.pending %}",
+                        "Next": wait_name,
+                    }
+                ],
+                "Default": following,
+            }
+            states[wait_name] = self._cluster_wait_state(
+                action, cluster, following, error_next, restore_failure
+            )
+            following = request_name
+
+    def _cluster_request_name(self, entry_name: str, index: int) -> str:
+        if index == 0:
+            return entry_name if entry_name.endswith("Request") else f"{entry_name}Request"
+        return f"{entry_name}Cluster{index}Request"
+
+    def _cluster_request_state(self, action: str, cluster: dict, next_state: str, on_error: str) -> dict:
+        return {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Arguments": {
+                "FunctionName": self.cluster_manager_lambda_arn,
+                "Payload": {
+                    "action": action,
+                    "clusterIdentifier": cluster["clusterIdentifier"],
+                    "assumeRoleArn": cluster.get("assumeRoleArn", ""),
+                },
+            },
+            "Output": "{% $states.result.Payload %}",
+            "TimeoutSeconds": 120,
+            "Catch": [{"ErrorEquals": ["States.ALL"], "Next": on_error}],
+            "Next": next_state,
+        }
+
+    def _cluster_wait_state(
+        self,
+        action: str,
+        cluster: dict,
+        next_state: str,
+        on_error: str,
+        restore_failure: bool,
+    ) -> dict:
+        """Estado que guarda el task token y espera el evento de EventBridge."""
+        cluster_id = cluster["clusterIdentifier"]
+        output = "{% $batchFailure %}" if restore_failure else "{% $states.input %}"
+        return {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::aws-sdk:dynamodb:putItem.waitForTaskToken",
+            "Arguments": {
+                "TableName": settings.main_batch_event_table,
+                "Item": {
+                    "PK": {"S": "ClusterPower"},
+                    "SK": {
+                        "S": "{% '"
+                        + cluster_id
+                        + "#"
+                        + action
+                        + "#' & $mainBatchUUID %}"
+                    },
+                    "clusterIdentifier": {"S": cluster_id},
+                    "action": {"S": action},
+                    "assumeRoleArn": {"S": cluster.get("assumeRoleArn", "")},
+                    "taskToken": {"S": "{% $states.context.Task.Token %}"},
+                    "executionUUID": {"S": "{% $mainBatchUUID %}"},
+                    "createdDate": {"S": "{% $substring($now(), 0, 10) %}"},
+                },
+            },
+            "Output": output,
+            "Catch": [{"ErrorEquals": ["States.ALL"], "Next": on_error}],
+            "Next": next_state,
+        }
+
     def build_level_branches(self, level: dict) -> list:
         """
         Build the branches for a level.
@@ -567,6 +1101,11 @@ class StepFunctionDefinitionBuilder:
         branches = []
         for proc in level.get("procedimientos", []):
             step_name = proc["step_name"]
+            # EMR Serverless (opt-in): un procedimiento con `tipo: emr` genera una rama EMR
+            # y no pasa por la l?gica Redshift de abajo (que queda sin cambios).
+            if str(proc.get("tipo") or "redshift").strip().lower() == "emr":
+                branches.append(self._build_emr_branch(step_name, proc))
+                continue
             step_procedure = proc["step_procedure"]
             # `pipeline` opcional por-procedimiento (Escenario C). Si no está, se hereda
             # el pipeline del proceso o, en su defecto, ALPHA.
@@ -616,6 +1155,180 @@ class StepFunctionDefinitionBuilder:
 
         return branches
 
+    def _build_emr_branch(self, step_name: str, proc: dict) -> dict:
+        """
+        Build a parallel branch that runs an EMR Serverless job (síncrono).
+
+        Reutiliza el mismo esquema de ExecutionRecord + ErrorCheck que la rama Redshift,
+        para que el logging en DynamoDB y la propagación de errores sean consistentes.
+        """
+        policy = emr_retry_policy.resolve_retry_policy(proc)
+        emr_state = self.build_emr_state(step_name, proc, policy)
+        execution_record_state = self.build_emr_execution_record_state(
+            step_name, policy
+        )
+        error_check_state = self.build_error_check_state(step_name)
+
+        states = {
+            **emr_state,
+            **{
+                f"{step_name}ExecutionRecord": execution_record_state[
+                    f"{step_name}ExecutionRecord"
+                ]
+            },
+            **error_check_state,
+        }
+        start_at = self._add_emr_retry_loop(states, step_name, policy)
+
+        return {"StartAt": start_at, "States": states}
+
+    def _add_emr_retry_loop(
+        self,
+        states: dict,
+        step_name: str,
+        policy: "emr_retry_policy.EmrRetryPolicy",
+        attempt_var: str = emr_retry_policy.ATTEMPT_VAR,
+    ) -> str:
+        """
+        Agrega a `states` el bucle de reintentos de un paso EMR y devuelve el estado de entrada.
+
+        Bucle: ErrorCheck -> WaitRetry -> mismo Task. `<step>RetryInit` deja el contador de
+        intentos fallidos en 0 y es el punto de entrada. El reintento se evalúa antes que el
+        chequeo de error final (se inserta como primera opción del Choice `<step>ErrorCheck`,
+        que debe existir en `states`). Sin reintentos no agrega nada y la entrada es el Task.
+
+        Returns:
+            str: nombre del estado por el que se entra al paso.
+        """
+        if not policy.retries_enabled:
+            return step_name
+
+        retry_init = f"{step_name}RetryInit"
+        wait_retry = f"{step_name}WaitRetry"
+        states[retry_init] = {
+            "Type": "Pass",
+            "Assign": {attempt_var: 0},
+            "Next": step_name,
+        }
+        states[wait_retry] = {
+            "Type": "Wait",
+            "Seconds": emr_retry_policy.build_wait_seconds_expression(
+                policy, attempt_var
+            ),
+            "Next": step_name,
+        }
+        states[f"{step_name}ErrorCheck"]["Choices"].insert(
+            0,
+            {
+                "Condition": emr_retry_policy.build_retry_condition(
+                    step_name, policy, attempt_var
+                ),
+                "Next": wait_retry,
+            },
+        )
+        return retry_init
+
+    def _emr_placeholder_context(self) -> dict:
+        """Datos de la corrida disponibles como `{placeholder}` en `entry_point_arguments`."""
+        info = self.file_info
+        return {
+            "file_key": info.key,
+            "file_name": info.name,
+            "package_id": info.name_without_extension,
+            "execution_id": info.execution_id,
+            "client_id": info.client_id,
+            "product_id": info.product_id,
+            "billing_id": info.billing_id,
+            "year_month": info.year_month,
+            "folder_path": info.folder_path,
+            "nit": self.nit,
+            "output_prefix": self.output_path_prefix,
+        }
+
+    # Estado que ejecuta el job de Glue del Excel (solo existe si el producto lo pide).
+    ALISTAMIENTO_STEP_NAME = "AlistamientoGlueJob"
+
+    # Estados de primer nivel que el paso previo no puede pisar.
+    _RESERVED_STATE_NAMES = frozenset(
+        {
+            "SetVariables",
+            "NotifyFailure",
+            "NotifySuccess",
+            "UnifyFilesGlueJob",
+            "AlistamientoGlueJob",
+        }
+    )
+
+    def build_pre_emr_states(self, next_state: str) -> tuple[str, dict]:
+        """
+        Builds the optional EMR step that runs between SetVariables and the first level.
+
+        Se declara en `procesos.emr_previo` (mismos campos que un procedimiento `tipo: emr`).
+        A diferencia de los pasos EMR dentro de un nivel, este Task vive en el nivel superior
+        de la máquina (no dentro de un Parallel), por lo que no hay un Catch externo que lo
+        lleve a NotifyFailure: el ErrorCheck enruta él mismo al estado de fallo (NotifyFailure, o el apagado del\n        cluster si se gestiona; patrón del Glue)
+        para que el launcher reciba el fallo en vez de quedar esperando su task token.
+
+        Estados: [<step>RetryInit] -> <step> -> <step>ExecutionRecord -> <step>ErrorCheck ->
+        (<step>WaitRetry -> <step>) | NotifyFailure | <next_state>.
+
+        Args:
+            next_state (str): estado al que se pasa si el paso termina bien (Nivel 1).
+
+        Returns:
+            tuple[str, dict]: (estado de entrada del paso, estados a agregar a la máquina).
+        """
+        pre = self.pre_emr
+        step_name = str(pre.get("step_name") or "PasoEmrPrevio").strip()
+
+        # Step Functions limita los nombres de estado a 80 caracteres y este paso agrega
+        # sufijos como `ExecutionRecord` (15).
+        if not 0 < len(step_name) <= 60:
+            raise emr_target_resolver.EMRTargetError(
+                "emr_previo.step_name debe tener entre 1 y 60 caracteres."
+            )
+        taken = (
+            set(self._RESERVED_STATE_NAMES)
+            | set(self.level_names)
+            | {p.get("step_name") for lvl in self.levels for p in lvl.get("procedimientos", [])}
+        )
+        if step_name in taken:
+            raise emr_target_resolver.EMRTargetError(
+                f"emr_previo.step_name '{step_name}' ya lo usa otro estado de la máquina."
+            )
+        if str(pre.get("tipo") or "emr").strip().lower() != "emr":
+            raise emr_target_resolver.EMRTargetError(
+                "emr_previo solo admite 'tipo: emr' (o sin 'tipo')."
+            )
+
+        attempt_var = emr_retry_policy.PRE_ATTEMPT_VAR
+        policy = emr_retry_policy.resolve_retry_policy(pre)
+
+        emr_state = self.build_emr_state(step_name, pre, policy, attempt_var)
+        record = self.build_emr_execution_record_state(step_name, policy, attempt_var)
+        error_check = f"{step_name}ErrorCheck"
+
+        states = {
+            **emr_state,
+            f"{step_name}ExecutionRecord": record[f"{step_name}ExecutionRecord"],
+            error_check: {
+                "Type": "Choice",
+                "Choices": [
+                    {
+                        "Condition": "{% $exists($states.input.error) %}",
+                        "Output": {
+                            "Error": f"{{% '{self.step_function_name}' & '|' & $states.input.failedStep & '|' & $states.input.error.Error %}}",
+                            "Cause": "{% $states.input.error.Cause %}",
+                        },
+                        "Next": self._failure_next(),
+                    }
+                ],
+                "Default": next_state,
+            },
+        }
+        entry = self._add_emr_retry_loop(states, step_name, policy, attempt_var)
+        return entry, states
+
     def build_level_state(self, idx: int, level: dict) -> dict:
         """
         Build the state for a level.
@@ -635,7 +1348,7 @@ class StepFunctionDefinitionBuilder:
             "Catch": [
                 {
                     "ErrorEquals": ["States.ALL"],
-                    "Next": "NotifyFailure",
+                    "Next": self._failure_next(),
                 }
             ],
         }
@@ -647,7 +1360,7 @@ class StepFunctionDefinitionBuilder:
             ):
                 state["Next"] = "UnifyFilesGlueJob"
             else:
-                state["Next"] = "NotifySuccess"
+                state["Next"] = self._success_next()
         else:
             state["Next"] = self.level_names[idx + 1]
 
@@ -662,7 +1375,29 @@ class StepFunctionDefinitionBuilder:
         """
         states = {}
 
-        states["SetVariables"] = self.build_set_variables_step(self.level_names[0])
+        first_state = self.level_names[0]
+        pre_states = {}
+        if self.pre_emr is not None:
+            if not isinstance(self.pre_emr, dict):
+                raise emr_target_resolver.EMRTargetError(
+                    "'emr_previo' debe ser un objeto (mapa)."
+                )
+            first_state, pre_states = self.build_pre_emr_states(first_state)
+
+        # Orden: SetVariables -> encender cluster (si aplica) -> EMR previo (si aplica)
+        # -> primer nivel.
+        if self.cluster_targets:
+            states["SetVariables"] = self.build_set_variables_step("ResumeRedshiftClusterRequest")
+            self.add_cluster_power_states(
+                states,
+                action="resume",
+                entry_name="ResumeRedshiftCluster",
+                next_state=first_state,
+                on_error="NotifyFailure",
+            )
+        else:
+            states["SetVariables"] = self.build_set_variables_step(first_state)
+        states.update(pre_states)
         # Build states for each level
         for idx, level in enumerate(self.levels):
             level_name = self.level_names[idx]
@@ -672,32 +1407,59 @@ class StepFunctionDefinitionBuilder:
         states["NotifyFailure"] = self.build_notify_failure_state()
         states["NotifySuccess"] = self.build_notify_success_state()
 
+        # El Excel se arma con las salidas ya unificadas: sin unificación no hay de dónde
+        # leerlas. Se falla en el build en vez de ignorarlo en silencio.
+        if self.alistamiento is not None and not (
+            self.enable_output_unification
+            and len(self.output_config.get("carpetas", [])) > 0
+        ):
+            raise AlistamientoConfigError(
+                "'salidas.alistamiento' requiere 'salidas.aplica: true' y al menos una "
+                "carpeta en 'salidas.carpetas': el alistamiento arma el Excel a partir de "
+                "las salidas de la unificación."
+            )
+        # Y necesita un job de Glue propio: tampoco se omite en silencio.
+        if self.alistamiento is not None:
+            self._require_alistamiento_job()
+            self._require_xlsx_unification_job()
+
+        if self.cluster_targets:
+            self.add_cluster_power_states(
+                states,
+                action="pause",
+                entry_name="PauseRedshiftCluster",
+                next_state="NotifySuccess",
+                on_error="NotifyFailure",
+            )
+            self.add_cluster_power_states(
+                states,
+                action="pause",
+                entry_name="PauseRedshiftClusterOnFailure",
+                next_state="NotifyFailure",
+                on_error="NotifyFailure",
+                restore_failure=True,
+            )
         # Add Glue state
         if (
             self.enable_output_unification
             and len(self.output_config.get("carpetas", [])) > 0
         ):
-            glue_step = self.build_glue_step()
-            glue_step_name = "UnifyFilesGlueJob"
-            states[glue_step_name] = glue_step[glue_step_name]
-
-            # Remove End: True and add transition to execution record
-            states[glue_step_name].pop("End", None)
-            states[glue_step_name]["Next"] = f"{glue_step_name}ExecutionRecord"
-
-            # Add execution record state for Glue job
-            glue_execution_record_state = self.build_execution_record_state(
-                glue_step_name, is_glue=True
+            # Con alistamiento, la unificación entrega al job del Excel; sin él, termina el
+            # flujo como siempre (el estado queda idéntico al de antes).
+            self._add_glue_job_states(
+                states,
+                self.build_glue_step(),
+                "UnifyFilesGlueJob",
+                success_next=(
+                    self.ALISTAMIENTO_STEP_NAME if self.alistamiento is not None else None
+                ),
             )
-            states[f"{glue_step_name}ExecutionRecord"] = glue_execution_record_state[
-                f"{glue_step_name}ExecutionRecord"
-            ]
-
-            # Add error check state for Glue job
-            glue_error_check_state = self.build_glue_error_check_state(glue_step_name)
-            states[f"{glue_step_name}ErrorCheck"] = glue_error_check_state[
-                f"{glue_step_name}ErrorCheck"
-            ]
+            if self.alistamiento is not None:
+                self._add_glue_job_states(
+                    states,
+                    self.build_alistamiento_step(),
+                    self.ALISTAMIENTO_STEP_NAME,
+                )
 
         step_function_def = {
             "Comment": f"Definido desde blueprint {self.definition_key} en {self.definition_bucket}",
@@ -718,6 +1480,9 @@ def build_step_function_definition(
     definition_key: str,
     definition_bucket: str,
     glue_job_name: str,
+    cluster_manager_lambda_arn: str = "",
+    alistamiento_glue_job_name: str = "",
+    glue_job_name_xlsx: str = "",
 ) -> dict:
     """
     Function to build a Step Function definition.
@@ -731,6 +1496,11 @@ def build_step_function_definition(
         definition_key (str): Key of the YAML file in S3.
         definition_bucket (str): S3 bucket where the YAML file is located.
         glue_job_name (str): Name of the Glue job.
+        cluster_manager_lambda_arn (str): ARN of the cluster on/off Lambda (optional).
+        alistamiento_glue_job_name (str): Name of the Glue job that builds the Excel
+            (optional; required only by products that declare `salidas.alistamiento`).
+        glue_job_name_xlsx (str): Name of the Glue job that unifies the outputs in Excel mode
+            (optional; required only by products that declare `salidas.alistamiento`).
 
     Returns:
         dict: The Step Function definition.
@@ -744,6 +1514,9 @@ def build_step_function_definition(
         definition_key,
         definition_bucket,
         glue_job_name,
+        cluster_manager_lambda_arn,
+        alistamiento_glue_job_name,
+        glue_job_name_xlsx,
     )
     build = builder.build()
     logger.info("Step Function definition built successfully: %s", build)

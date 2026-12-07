@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "titulo": "Ayudas",
+  "grupos": [
+    {
+      "titulo": "Tipo documento",
+      "lineas": [
+        "1-Cédulas de ciudadanía y NUIP",
+        "2-Nit empresarial",
+        "3-Nit de extranjería",
+        "4-Cedulas de extranjería"
+      ]
+    },
+    {
+      "titulo": "Tipo teléfono",
+      "lineas": ["LAB- Laboral", "RES- Residencial", "CCL- Comercial"]
+    },
+    {
+      "titulo": "Tipo dirección",
+      "lineas": [
+        "CRR- Correspondencia",
+        "LAB- Laboral",
+        "RES- Residencial",
+        "CCL- Comercial",
+        "PPL- Principal",
+        "AGN- Agencia",
+        "SUC- Sucursal",
+        "EST- Establecimiento"
+      ]
+    },
+    {
+      "titulo": "Zona dirección",
+      "lineas": ["URB- Urbana", "RUR- Rural"]
+    },
+    {
+      "titulo": "Fecha de Ultima Actualización",
+      "lineas": [
+        "Fecha en la que se reportó por última vez el dato de contacto en la base de datos de DataCrédito Experian por parte de la fuente"
+      ]
+    },
+    {
+      "titulo": "Fecha de Primer Reporte",
+      "lineas": [
+        "Fecha en la que se registró por primera vez el dato de contacto en la base de DataCrédito Experian"
+      ]
+    },
+    {
+      "titulo": "Número de Entidades que Reportan",
+      "lineas": [
+        "Indica la cantidad de entidades que han reportado el dato de contacto para la identificación consultada"
+      ]
+    },
+    {
+      "titulo": "Fuente",
+      "lineas": [
+        "Fuente que reportó la información: El Suscriptor (SUS), Ciudadano (CIU), Cámara de comercio (CAM)"
+      ]
+    }
+  ]
+}

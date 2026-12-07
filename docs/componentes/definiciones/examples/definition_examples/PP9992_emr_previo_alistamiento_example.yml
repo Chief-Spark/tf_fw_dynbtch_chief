@@ -1,0 +1,60 @@
+# EJEMPLO / PLANTILLA DE PRUEBA - no se despliega (vive en docs/, no en src/dynamicProcessDefinitions).
+# Reúne las tres funcionalidades para probarlas juntas en develop:
+#   1. Paso EMR previo al Nivel 1 (emr_previo) con reintentos y timeout.
+#   2. Placeholders de la corrida en entry_point_arguments.
+#   3. Alistamiento Excel (salidas.alistamiento) -> argumentos al Glue de unificación.
+#
+# Para probar: copiar a src/dynamicProcessDefinitions/<PPxxxx>.yml con el código de producto
+# real (y su mnemotécnico), o subirlo manualmente al bucket de definiciones de develop.
+procesos:
+  # Destino EMR por defecto (clave de emr_targets en terraform.tfvars; en develop: CONTACTDATASTDR).
+  emr_target: CONTACTDATASTDR
+
+  directorio:
+    ruta: PP9992pruebaemr
+
+  # (1) Paso EMR entre SetVariables y Nivel 1.
+  emr_previo:
+    step_name: Estandarizacion
+    # En develop el destino trae un entry_point de prueba (example_job.py del PoC); aquí se
+    # deja explícito. Para el job real: ruta y parámetros definidos por el dueño del JAR.
+    entry_point: s3://dev-647096294147-rcncr-ws5-emrserverless/example_job.py
+    # (2) Placeholders. example_job.py toma su primer argumento como RUTA DE SALIDA; con un job
+    # real se pasaría, por ejemplo, ["--input", "{file_key}", "--execution-id", "{execution_id}"].
+    entry_point_arguments:
+      - "s3://dev-647096294147-rcncr-ws5-emrserverless/emr-serverless/output/{product_id}/{package_id}"
+    reintentos:
+      max_reintentos: 3        # 3 reintentos -> hasta 4 ejecuciones
+      intervalo_segundos: 60
+      backoff: 2.0
+    timeout_segundos: 7200
+
+  niveles:
+    - nivel: 1
+      descripcion: "Carga de insumo"
+      procedimientos:
+        - step_name: "Cargar insumo"
+          step_procedure: bdm_datos.sp_cargar_insumo
+          step_description: "Carga el insumo estandarizado."
+
+    - nivel: 2
+      descripcion: "Generación de salidas"
+      procedimientos:
+        - step_name: "Exportar salida 1"
+          step_procedure: bdm_datos.sp_pp9992_out1
+          step_description: "UNLOAD de la salida principal."
+
+  archivos:
+    obligatorios:
+      - .val
+
+  salidas:
+    aplica: true
+    carpetas:
+      - origen: (PP9992)()(.OUT1)
+        cabeceras: true
+        formato: csv
+    # (3) Alistamiento Excel: opt-in. Requiere salidas.aplica: true y al menos una carpeta.
+    alistamiento:
+      aplica: true
+      plantilla: Plantillas/ReconocerMaster/Esencial.json   # llave en el bucket de definiciones

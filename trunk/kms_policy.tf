@@ -86,6 +86,8 @@ data "aws_iam_policy_document" "kms_with_project_roles" {
          local.iam_edf_batch_redshift_role_arn],
         # Cross-account: roles remotos de destinos Redshift (assume_role_arn).
         local.redshift_targets_assume_role_arns,
+        # Cross-account: execution roles de destinos EMR Serverless (assume_role_arn).
+        local.emr_targets_xacct_execution_role_arns,
         var.kms_key_users_additional
       )
     }

@@ -57,6 +57,26 @@ Relación entre definiciones YAML y stored procedures de Redshift, incluyendo ge
 
 Uso del campo opcional `pipeline` (por proceso o por step) y del registro `redshift_targets` para enrutar stored procedures a múltiples clusters/workgroups. Retrocompatible: sin configuración, todo usa el cluster por defecto (ALPHA).
 
+### [Pasos EMR Serverless](emr-serverless.md)
+
+Uso de `tipo: emr` en los procedimientos, del campo `emr_target` y del registro `emr_targets` para ejecutar jobs Spark en EMR Serverless desde la Step Function dinámica. Retrocompatible: sin `emr_targets`, solo se usan Redshift/Glue.
+
+### [Paso EMR previo al Nivel 1](emr-paso-previo.md)
+
+Uso del bloque opcional `procesos.emr_previo` para ejecutar un job EMR Serverless entre `SetVariables` y `Nivel 1`, y de los placeholders (`{file_key}`, `{execution_id}`, ...) en `entry_point_arguments`. Retrocompatible: sin el bloque, la máquina de estados no cambia.
+
+### [Manejo de errores y reintentos en pasos EMR](emr-manejo-errores-reintentos.md)
+
+Reintentos (3 por defecto, con backoff), timeout por intento, registro de cada intento en DynamoDB, criterio de errores reintentables y contrato de idempotencia del job.
+
+### [Alistamiento Excel (`salidas.alistamiento`)](salidas-alistamiento.md)
+
+Bloque opcional `salidas.alistamiento` y los argumentos que el builder inyecta al Glue de unificación para que arme el entregable Excel. Retrocompatible: sin el bloque, el estado Glue no cambia.
+
+### [Plan de pruebas en develop: EMR y alistamiento](plan-pruebas-develop-emr-alistamiento.md)
+
+Verificación conjunta de reintentos, paso EMR previo y alistamiento, incluida la re-prueba del arranque de EMR Serverless lanzado desde el framework.
+
 ### [Responsabilidades Desarrollador vs Operador](responsabilidades-desarrollador-operador.md)
 
 Separación clara de roles entre desarrolladores (definiciones) y operadores (ejecución).

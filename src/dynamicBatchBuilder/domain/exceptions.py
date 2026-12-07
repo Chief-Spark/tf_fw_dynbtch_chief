@@ -56,3 +56,32 @@ class FolderPathBuildError(Exception):
         return (
             f"El folder_path '{self.folder_path}' no coincide con el patrón definido."
         )
+
+
+class AlistamientoConfigError(Exception):
+    """
+    Exception raised when `salidas.alistamiento` is malformed or cannot be built.
+
+    Se lanza al construir la Step Function (no en ejecución): bloque inválido, plantilla
+    inválida, unificación apagada o job de Glue del alistamiento sin configurar.
+    """
+
+
+class MissingAlistamientoJobError(Exception):
+    """Exception raised when the YAML asks for formato: xlsx but no alistamiento Glue job is configured."""
+
+    def __str__(self):
+        return (
+            "El YAML pide formato 'xlsx' pero no está configurado el job Glue de "
+            "alistamiento (ALISTAMIENTO_GLUE_JOB_NAME)."
+        )
+
+
+class InvalidEmrStepConfigError(Exception):
+    """Exception raised when a level declares tipo: emr-serverless with an invalid 'emr' block."""
+
+    def __init__(self, detail: str):
+        self.detail = detail
+
+    def __str__(self):
+        return f"Configuración EMR inválida: {self.detail}"

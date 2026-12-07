@@ -64,6 +64,15 @@ locals {
     for name, cfg in var.redshift_targets : cfg.assume_role_arn
   ]))
 
+  # El pause/resume no sale por EventBridge. La cuenta destino lo publica en un
+  # topic SNS con este nombre y suscribe la Lambda cluster-manager.
+  redshift_cluster_event_topic_arns = distinct(compact([
+    for arn in local.redshift_targets_assume_role_arns :
+    can(regex("^arn:aws:iam::[0-9]+:role/BURoleFor-.+-redshift-xacctRole$", arn)) ? (
+      "arn:aws:sns:${var.region}:${split(":", arn)[4]}:${regex("^BURoleFor-(.+)-redshift-xacctRole$", element(split("/", arn), 1))[0]}-redshift-cluster-events"
+    ) : ""
+  ]))
+
   # ARNs de destinos serverless adicionales (para permisos IAM dinámicos).
   redshift_targets_serverless = {
     for name, cfg in var.redshift_targets : name => cfg
@@ -95,6 +104,73 @@ locals {
       cfg.database_user_arn,
     ]
   ])))
+
+  # =====================================================================
+  # EMR Serverless (opt-in)
+  # =====================================================================
+  # JSON con SOLO los campos que consume el resolver Python (excluye application_arn,
+  # que se usa únicamente para permisos IAM). Se inyecta como env var EMR_TARGETS de la
+  # Lambda builder cuando var.emr_targets no está vacío.
+  emr_targets_env = {
+    for name, cfg in var.emr_targets : name => merge(
+      {
+        application_id     = cfg.application_id
+        execution_role_arn = cfg.execution_role_arn
+      },
+      cfg.entry_point != "" ? { entry_point = cfg.entry_point } : {},
+      cfg.spark_submit_parameters != "" ? { spark_submit_parameters = cfg.spark_submit_parameters } : {},
+      cfg.assume_role_arn != "" ? { assume_role_arn = cfg.assume_role_arn } : {},
+      length(cfg.tags) > 0 ? { tags = cfg.tags } : {},
+      cfg.managed_persistence_enabled ? { managed_persistence_enabled = true } : {},
+      cfg.cloudwatch_logging_enabled ? { cloudwatch_logging_enabled = true } : {},
+      cfg.s3_log_uri != "" ? { s3_log_uri = cfg.s3_log_uri } : {},
+      cfg.glue_catalog_id != "" ? { glue_catalog_id = cfg.glue_catalog_id } : {},
+    )
+  }
+  emr_targets_env_json = jsonencode(local.emr_targets_env)
+
+  # Destinos EMR de la MISMA cuenta (sin assume_role_arn): sus permisos EMR/PassRole
+  # se otorgan directamente al rol child_batch. Los cross-account reciben esos permisos
+  # en el rol remoto (assume_role_arn), no aquí.
+  emr_targets_same_account = {
+    for name, cfg in var.emr_targets : name => cfg if cfg.assume_role_arn == ""
+  }
+
+  # Cross-account: roles a asumir (permiso sts:AssumeRole del rol child_batch).
+  emr_targets_assume_role_arns = distinct(compact([
+    for name, cfg in var.emr_targets : cfg.assume_role_arn
+  ]))
+
+  # ARNs de las aplicaciones EMR Serverless same-account (para StartJobRun/GetJobRun).
+  # Si no se define application_arn, se usa "*" acotado por región/cuenta en data.tf.
+  emr_targets_application_arns = distinct(compact([
+    for name, cfg in local.emr_targets_same_account : cfg.application_arn
+  ]))
+
+  # Execution roles a los que la Step Function debe hacer PassRole para lanzar el job
+  # (solo same-account; en cross-account el PassRole lo evalúa el rol remoto).
+  emr_targets_execution_role_arns = distinct(compact([
+    for name, cfg in local.emr_targets_same_account : cfg.execution_role_arn
+  ]))
+
+  # Cross-account: execution roles (cuenta EMR) de los destinos con assume_role_arn.
+  # Son los que leen/escriben datos durante el job, por lo que necesitan acceso a los
+  # buckets source/result y a la KMS del framework. Se autorizan dinámicamente (igual
+  # que los roles xacct de Redshift) sin listas manuales en s3_bucket_policy_additional_roles.
+  emr_targets_xacct_execution_role_arns = distinct(compact([
+    for name, cfg in var.emr_targets : cfg.assume_role_arn != "" ? cfg.execution_role_arn : ""
+  ]))
+
+  # Clusters de esta cuenta que la Lambda puede encender y apagar.
+  # Los destinos con assume_role_arn se gestionan en la cuenta destino.
+  cluster_manager_same_account_arns = distinct(compact(concat(
+    [var.redshift_cluster_arn],
+    [
+      for name, cfg in local.redshift_targets_provisioned :
+      cfg.assume_role_arn == "" && cfg.cluster_id != "" ?
+      "arn:aws:redshift:${var.region}:${local.account_id}:cluster:${cfg.cluster_id}" : ""
+    ]
+  )))
 
   # Prefijo estándar para nombres de recursos: [stage]-[account]-[project]
   resource_prefix = "${var.stage}-${local.account_id}-${var.project_name}"
@@ -211,6 +287,21 @@ proceso_speciaales_bach= {
     prd = ["arn:aws:iam::${local.account_id}:role/${var.kms_jenkins_role_name_prod}"]
   }
 
+  # Mismo rol de Jenkins, en la cuenta de Reconocer de cada ambiente.
+  reconocer_account_by_stage = {
+    dev = "647096294147"
+    qa  = "667397050561"
+    stg = "453645298399"
+    prd = "696708350333"
+  }
+
+  reconocer_jenkins_roles_by_stage = {
+    dev = ["arn:aws:iam::${local.reconocer_account_by_stage.dev}:role/${var.kms_jenkins_role_name_dev}"]
+    qa  = ["arn:aws:iam::${local.reconocer_account_by_stage.qa}:role/${var.kms_jenkins_role_name_qa}"]
+    stg = ["arn:aws:iam::${local.reconocer_account_by_stage.stg}:role/${var.kms_jenkins_role_name_stg}"]
+    prd = ["arn:aws:iam::${local.reconocer_account_by_stage.prd}:role/${var.kms_jenkins_role_name_prod}"]
+  }
+
   kms_dto_roles_by_stage = {
     dev = ["arn:aws:iam::${local.account_id}:role/${var.kms_dto_role_name_dev}"]
     qa  = ["arn:aws:iam::${local.account_id}:role/${var.kms_dto_role_name_qa}"]
@@ -262,6 +353,14 @@ proceso_speciaales_bach= {
       "cron(${item.minute} ${item.hour_utc} ? * ${local.scheduled_batch_cron_dow[idx]} *)"
     )
   }
+
+  # Permiso ecs:RunTask del Glue solo cuando la task de compresion esta cableada.
+  zip_ecs_iam_ready = (
+    trimspace(var.zip_ecs_cluster_arn) != "" &&
+    trimspace(var.zip_ecs_task_definition_family) != "" &&
+    trimspace(var.zip_ecs_task_role_arn) != "" &&
+    trimspace(var.zip_ecs_execution_role_arn) != ""
+  )
 
 }
 

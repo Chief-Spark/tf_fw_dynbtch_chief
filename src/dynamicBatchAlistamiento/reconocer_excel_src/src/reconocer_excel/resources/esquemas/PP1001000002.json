@@ -1,0 +1,1347 @@
+{
+  "version": 1,
+  "producto": "PP1001000002",
+  "nombre_producto": "avanzado",
+  "salidas": {
+    "OUT1": {
+      "tipo_archivo": "CON_DATOS",
+      "sp": "sp_avanzado_con_datos",
+      "hoja": "Con datos ubicaci\u00f3n",
+      "total_columnas": 163,
+      "columnas": [
+        {
+          "orden": 1,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Tipo id",
+          "campo": "tipo_id",
+          "longitud": 30
+        },
+        {
+          "orden": 2,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Numero id",
+          "campo": "numero_id",
+          "longitud": 20
+        },
+        {
+          "orden": 3,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Primer apellido",
+          "campo": "primer_apellido",
+          "longitud": 100
+        },
+        {
+          "orden": 4,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Segundo apellido",
+          "campo": "segundo_apellido",
+          "longitud": 100
+        },
+        {
+          "orden": 5,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Primer nombre",
+          "campo": "primer_nombre",
+          "longitud": 100
+        },
+        {
+          "orden": 6,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Segundo nombre",
+          "campo": "segundo_nombre",
+          "longitud": 100
+        },
+        {
+          "orden": 7,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Nombre completo",
+          "campo": "nombre_completo",
+          "longitud": 200
+        },
+        {
+          "orden": 8,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Fecha expedicion",
+          "campo": "fecha_expedicion",
+          "longitud": 10
+        },
+        {
+          "orden": 9,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Ciudad expedicion",
+          "campo": "ciudad_expedicion",
+          "longitud": 100
+        },
+        {
+          "orden": 10,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Departamento expedicion",
+          "campo": "departamento_expedicion",
+          "longitud": 100
+        },
+        {
+          "orden": 11,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Genero",
+          "campo": "genero",
+          "longitud": 508
+        },
+        {
+          "orden": 12,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Rango edad",
+          "campo": "rango_edad",
+          "longitud": 25
+        },
+        {
+          "orden": 13,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "CIIU",
+          "campo": "ciiu",
+          "longitud": 20
+        },
+        {
+          "orden": 14,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Actividad economica",
+          "campo": "actividad_economica",
+          "longitud": 500
+        },
+        {
+          "orden": 15,
+          "seccion": "DIRECCIONES",
+          "nombre": "Direccion 1",
+          "campo": "direccion_1",
+          "longitud": 201
+        },
+        {
+          "orden": 16,
+          "seccion": "DIRECCIONES",
+          "nombre": "Estrato Direccion 1",
+          "campo": "estrato_direccion_1",
+          "longitud": 10
+        },
+        {
+          "orden": 17,
+          "seccion": "DIRECCIONES",
+          "nombre": "Tipo Direccion 1",
+          "campo": "tipo_direccion_1",
+          "longitud": 30
+        },
+        {
+          "orden": 18,
+          "seccion": "DIRECCIONES",
+          "nombre": "Zona 1",
+          "campo": "zona_1",
+          "longitud": 30
+        },
+        {
+          "orden": 19,
+          "seccion": "DIRECCIONES",
+          "nombre": "Localidad Direccion 1",
+          "campo": "localidad_direccion_1",
+          "longitud": 256
+        },
+        {
+          "orden": 20,
+          "seccion": "DIRECCIONES",
+          "nombre": "Barrio Direccion 1",
+          "campo": "barrio_direccion_1",
+          "longitud": 256
+        },
+        {
+          "orden": 21,
+          "seccion": "DIRECCIONES",
+          "nombre": "Departamento Direccion 1",
+          "campo": "departamento_direccion_1",
+          "longitud": 30
+        },
+        {
+          "orden": 22,
+          "seccion": "DIRECCIONES",
+          "nombre": "Ciudad Direccion 1",
+          "campo": "ciudad_direccion_1",
+          "longitud": 30
+        },
+        {
+          "orden": 23,
+          "seccion": "DIRECCIONES",
+          "nombre": "Codigo DANE ciudad Direccion 1",
+          "campo": "codigo_dane_ciudad_direccion_1",
+          "longitud": 20
+        },
+        {
+          "orden": 24,
+          "seccion": "DIRECCIONES",
+          "nombre": "Codigo DANE departamento Direccion 1",
+          "campo": "codigo_dane_departamento_direccion_1",
+          "longitud": 2
+        },
+        {
+          "orden": 25,
+          "seccion": "DIRECCIONES",
+          "nombre": "Fecha ultima actualizacion Direccion 1",
+          "campo": "fecha_ultima_actualizacion_direccion_1",
+          "longitud": 10
+        },
+        {
+          "orden": 26,
+          "seccion": "DIRECCIONES",
+          "nombre": "Numero de entidades reporta Direccion 1",
+          "campo": "numero_de_entidades_reporta_direccion_1",
+          "longitud": 11
+        },
+        {
+          "orden": 27,
+          "seccion": "DIRECCIONES",
+          "nombre": "Fuente Direccion 1",
+          "campo": "fuente_direccion_1",
+          "longitud": 30
+        },
+        {
+          "orden": 28,
+          "seccion": "DIRECCIONES",
+          "nombre": "Direccion 2",
+          "campo": "direccion_2",
+          "longitud": 201
+        },
+        {
+          "orden": 29,
+          "seccion": "DIRECCIONES",
+          "nombre": "Estrato Direccion 2",
+          "campo": "estrato_direccion_2",
+          "longitud": 10
+        },
+        {
+          "orden": 30,
+          "seccion": "DIRECCIONES",
+          "nombre": "Tipo Direccion 2",
+          "campo": "tipo_direccion_2",
+          "longitud": 30
+        },
+        {
+          "orden": 31,
+          "seccion": "DIRECCIONES",
+          "nombre": "Zona 2",
+          "campo": "zona_2",
+          "longitud": 30
+        },
+        {
+          "orden": 32,
+          "seccion": "DIRECCIONES",
+          "nombre": "Localidad Direccion 2",
+          "campo": "localidad_direccion_2",
+          "longitud": 256
+        },
+        {
+          "orden": 33,
+          "seccion": "DIRECCIONES",
+          "nombre": "Barrio Direccion 2",
+          "campo": "barrio_direccion_2",
+          "longitud": 256
+        },
+        {
+          "orden": 34,
+          "seccion": "DIRECCIONES",
+          "nombre": "Departamento Direccion 2",
+          "campo": "departamento_direccion_2",
+          "longitud": 30
+        },
+        {
+          "orden": 35,
+          "seccion": "DIRECCIONES",
+          "nombre": "Ciudad Direccion 2",
+          "campo": "ciudad_direccion_2",
+          "longitud": 30
+        },
+        {
+          "orden": 36,
+          "seccion": "DIRECCIONES",
+          "nombre": "Codigo DANE ciudad Direccion 2",
+          "campo": "codigo_dane_ciudad_direccion_2",
+          "longitud": 20
+        },
+        {
+          "orden": 37,
+          "seccion": "DIRECCIONES",
+          "nombre": "Codigo DANE departamento Direccion 2",
+          "campo": "codigo_dane_departamento_direccion_2",
+          "longitud": 2
+        },
+        {
+          "orden": 38,
+          "seccion": "DIRECCIONES",
+          "nombre": "Fecha ultima actualizacion Direccion 2",
+          "campo": "fecha_ultima_actualizacion_direccion_2",
+          "longitud": 10
+        },
+        {
+          "orden": 39,
+          "seccion": "DIRECCIONES",
+          "nombre": "Numero de entidades reporta Direccion 2",
+          "campo": "numero_de_entidades_reporta_direccion_2",
+          "longitud": 11
+        },
+        {
+          "orden": 40,
+          "seccion": "DIRECCIONES",
+          "nombre": "Fuente Direccion 2",
+          "campo": "fuente_direccion_2",
+          "longitud": 30
+        },
+        {
+          "orden": 41,
+          "seccion": "DIRECCIONES",
+          "nombre": "Direccion 3",
+          "campo": "direccion_3",
+          "longitud": 201
+        },
+        {
+          "orden": 42,
+          "seccion": "DIRECCIONES",
+          "nombre": "Estrato Direccion 3",
+          "campo": "estrato_direccion_3",
+          "longitud": 10
+        },
+        {
+          "orden": 43,
+          "seccion": "DIRECCIONES",
+          "nombre": "Tipo Direccion 3",
+          "campo": "tipo_direccion_3",
+          "longitud": 30
+        },
+        {
+          "orden": 44,
+          "seccion": "DIRECCIONES",
+          "nombre": "Zona 3",
+          "campo": "zona_3",
+          "longitud": 30
+        },
+        {
+          "orden": 45,
+          "seccion": "DIRECCIONES",
+          "nombre": "Localidad Direccion 3",
+          "campo": "localidad_direccion_3",
+          "longitud": 256
+        },
+        {
+          "orden": 46,
+          "seccion": "DIRECCIONES",
+          "nombre": "Barrio Direccion 3",
+          "campo": "barrio_direccion_3",
+          "longitud": 256
+        },
+        {
+          "orden": 47,
+          "seccion": "DIRECCIONES",
+          "nombre": "Departamento Direccion 3",
+          "campo": "departamento_direccion_3",
+          "longitud": 30
+        },
+        {
+          "orden": 48,
+          "seccion": "DIRECCIONES",
+          "nombre": "Ciudad Direccion 3",
+          "campo": "ciudad_direccion_3",
+          "longitud": 30
+        },
+        {
+          "orden": 49,
+          "seccion": "DIRECCIONES",
+          "nombre": "Codigo DANE ciudad Direccion 3",
+          "campo": "codigo_dane_ciudad_direccion_3",
+          "longitud": 20
+        },
+        {
+          "orden": 50,
+          "seccion": "DIRECCIONES",
+          "nombre": "Codigo DANE departamento Direccion 3",
+          "campo": "codigo_dane_departamento_direccion_3",
+          "longitud": 2
+        },
+        {
+          "orden": 51,
+          "seccion": "DIRECCIONES",
+          "nombre": "Fecha ultima actualizacion Direccion 3",
+          "campo": "fecha_ultima_actualizacion_direccion_3",
+          "longitud": 10
+        },
+        {
+          "orden": 52,
+          "seccion": "DIRECCIONES",
+          "nombre": "Numero de entidades reporta Direccion 3",
+          "campo": "numero_de_entidades_reporta_direccion_3",
+          "longitud": 11
+        },
+        {
+          "orden": 53,
+          "seccion": "DIRECCIONES",
+          "nombre": "Fuente Direccion 3",
+          "campo": "fuente_direccion_3",
+          "longitud": 30
+        },
+        {
+          "orden": 54,
+          "seccion": "Contactabilidad direccion",
+          "nombre": "Mejor hora para la gestion 1",
+          "campo": "mejor_hora_para_la_gestion_1",
+          "longitud": 256
+        },
+        {
+          "orden": 55,
+          "seccion": "Contactabilidad direccion",
+          "nombre": "Mejor resultado ultimos 3 meses 1",
+          "campo": "mejor_resultado_ultimos_3_meses_1",
+          "longitud": 256
+        },
+        {
+          "orden": 56,
+          "seccion": "Contactabilidad direccion",
+          "nombre": "Mejor resultado ultimos 6 meses 1",
+          "campo": "mejor_resultado_ultimos_6_meses_1",
+          "longitud": 256
+        },
+        {
+          "orden": 57,
+          "seccion": "Contactabilidad direccion",
+          "nombre": "Fuente gestion DF 1",
+          "campo": "fuente_gestion_df_1",
+          "longitud": 256
+        },
+        {
+          "orden": 58,
+          "seccion": "Contactabilidad direccion",
+          "nombre": "Mejor hora para la gestion 2",
+          "campo": "mejor_hora_para_la_gestion_2",
+          "longitud": 256
+        },
+        {
+          "orden": 59,
+          "seccion": "Contactabilidad direccion",
+          "nombre": "Mejor resultado ultimos 3 meses 2",
+          "campo": "mejor_resultado_ultimos_3_meses_2",
+          "longitud": 256
+        },
+        {
+          "orden": 60,
+          "seccion": "Contactabilidad direccion",
+          "nombre": "Mejor resultado ultimos 6 meses 2",
+          "campo": "mejor_resultado_ultimos_6_meses_2",
+          "longitud": 256
+        },
+        {
+          "orden": 61,
+          "seccion": "Contactabilidad direccion",
+          "nombre": "Fuente gestion DF 2",
+          "campo": "fuente_gestion_df_2",
+          "longitud": 256
+        },
+        {
+          "orden": 62,
+          "seccion": "Contactabilidad direccion",
+          "nombre": "Mejor hora para la gestion 3",
+          "campo": "mejor_hora_para_la_gestion_3",
+          "longitud": 256
+        },
+        {
+          "orden": 63,
+          "seccion": "Contactabilidad direccion",
+          "nombre": "Mejor resultado ultimos 3 meses 3",
+          "campo": "mejor_resultado_ultimos_3_meses_3",
+          "longitud": 256
+        },
+        {
+          "orden": 64,
+          "seccion": "Contactabilidad direccion",
+          "nombre": "Mejor resultado ultimos 6 meses 3",
+          "campo": "mejor_resultado_ultimos_6_meses_3",
+          "longitud": 256
+        },
+        {
+          "orden": 65,
+          "seccion": "Contactabilidad direccion",
+          "nombre": "Fuente gestion DF 3",
+          "campo": "fuente_gestion_df_3",
+          "longitud": 256
+        },
+        {
+          "orden": 66,
+          "seccion": "Analisis de cercania",
+          "nombre": "Distancia sucursal 1_Direccion1",
+          "campo": "distancia_sucursal_1_direccion1",
+          "longitud": 11
+        },
+        {
+          "orden": 67,
+          "seccion": "Analisis de cercania",
+          "nombre": "Distancia competidor 1_Direccion1",
+          "campo": "distancia_competidor_1_direccion1",
+          "longitud": 11
+        },
+        {
+          "orden": 68,
+          "seccion": "Analisis de cercania",
+          "nombre": "Distancia sucursal 1_Direccion2",
+          "campo": "distancia_sucursal_1_direccion2",
+          "longitud": 11
+        },
+        {
+          "orden": 69,
+          "seccion": "Analisis de cercania",
+          "nombre": "Distancia competidor 1_Direccion2",
+          "campo": "distancia_competidor_1_direccion2",
+          "longitud": 11
+        },
+        {
+          "orden": 70,
+          "seccion": "Analisis de cercania",
+          "nombre": "Distancia sucursal 1_Direccion3",
+          "campo": "distancia_sucursal_1_direccion3",
+          "longitud": 11
+        },
+        {
+          "orden": 71,
+          "seccion": "Analisis de cercania",
+          "nombre": "Distancia competidor 1_Direccion3",
+          "campo": "distancia_competidor_1_direccion3",
+          "longitud": 11
+        },
+        {
+          "orden": 72,
+          "seccion": "Entorno socioeconomico",
+          "nombre": "Punto interes 1_Direccion1",
+          "campo": "punto_interes_1_direccion1",
+          "longitud": 200
+        },
+        {
+          "orden": 73,
+          "seccion": "Entorno socioeconomico",
+          "nombre": "Tipo punto interes 1_Direccion1",
+          "campo": "tipo_punto_interes_1_direccion1",
+          "longitud": 1000
+        },
+        {
+          "orden": 74,
+          "seccion": "Entorno socioeconomico",
+          "nombre": "Distancia punto interes 1_Direccion1",
+          "campo": "distancia_punto_interes_1_direccion1",
+          "longitud": 11
+        },
+        {
+          "orden": 75,
+          "seccion": "Entorno socioeconomico",
+          "nombre": "Punto interes 1_Direccion2",
+          "campo": "punto_interes_1_direccion2",
+          "longitud": 200
+        },
+        {
+          "orden": 76,
+          "seccion": "Entorno socioeconomico",
+          "nombre": "Tipo punto interes 1_Direccion2",
+          "campo": "tipo_punto_interes_1_direccion2",
+          "longitud": 1000
+        },
+        {
+          "orden": 77,
+          "seccion": "Entorno socioeconomico",
+          "nombre": "Distancia punto interes 1_Direccion2",
+          "campo": "distancia_punto_interes_1_direccion2",
+          "longitud": 11
+        },
+        {
+          "orden": 78,
+          "seccion": "Entorno socioeconomico",
+          "nombre": "Punto interes 1_Direccion3",
+          "campo": "punto_interes_1_direccion3",
+          "longitud": 200
+        },
+        {
+          "orden": 79,
+          "seccion": "Entorno socioeconomico",
+          "nombre": "Tipo punto interes 1_Direccion3",
+          "campo": "tipo_punto_interes_1_direccion3",
+          "longitud": 1000
+        },
+        {
+          "orden": 80,
+          "seccion": "Entorno socioeconomico",
+          "nombre": "Distancia punto interes 1_Direccion3",
+          "campo": "distancia_punto_interes_1_direccion3",
+          "longitud": 11
+        },
+        {
+          "orden": 81,
+          "seccion": "Indicadores de movilidad",
+          "nombre": "Fecha 1",
+          "campo": "fecha_1",
+          "longitud": 10
+        },
+        {
+          "orden": 82,
+          "seccion": "Indicadores de movilidad",
+          "nombre": "Descripcion 1",
+          "campo": "descripcion_1",
+          "longitud": 100
+        },
+        {
+          "orden": 83,
+          "seccion": "TELEFONOS",
+          "nombre": "Indicativo telefono Telefono 1",
+          "campo": "indicativo_telefono_telefono_1",
+          "longitud": 20
+        },
+        {
+          "orden": 84,
+          "seccion": "TELEFONOS",
+          "nombre": "Numero Telefono 1",
+          "campo": "numero_telefono_1",
+          "longitud": 201
+        },
+        {
+          "orden": 85,
+          "seccion": "TELEFONOS",
+          "nombre": "Tipo Telefono 1",
+          "campo": "tipo_telefono_1",
+          "longitud": 30
+        },
+        {
+          "orden": 86,
+          "seccion": "TELEFONOS",
+          "nombre": "Ciudad Telefono 1",
+          "campo": "ciudad_telefono_1",
+          "longitud": 30
+        },
+        {
+          "orden": 87,
+          "seccion": "TELEFONOS",
+          "nombre": "Departamento Telefono 1",
+          "campo": "departamento_telefono_1",
+          "longitud": 30
+        },
+        {
+          "orden": 88,
+          "seccion": "TELEFONOS",
+          "nombre": "Codigo DANE ciudad Telefono 1",
+          "campo": "codigo_dane_ciudad_telefono_1",
+          "longitud": 20
+        },
+        {
+          "orden": 89,
+          "seccion": "TELEFONOS",
+          "nombre": "Codigo DANE departamento Telefono 1",
+          "campo": "codigo_dane_departamento_telefono_1",
+          "longitud": 2
+        },
+        {
+          "orden": 90,
+          "seccion": "TELEFONOS",
+          "nombre": "Fecha ultima actualizacion Telefono 1",
+          "campo": "fecha_ultima_actualizacion_telefono_1",
+          "longitud": 10
+        },
+        {
+          "orden": 91,
+          "seccion": "TELEFONOS",
+          "nombre": "Numero de entidades reporta Telefono 1",
+          "campo": "numero_de_entidades_reporta_telefono_1",
+          "longitud": 11
+        },
+        {
+          "orden": 92,
+          "seccion": "TELEFONOS",
+          "nombre": "Fuente Telefono 1",
+          "campo": "fuente_telefono_1",
+          "longitud": 30
+        },
+        {
+          "orden": 93,
+          "seccion": "TELEFONOS",
+          "nombre": "Indicativo telefono Telefono 2",
+          "campo": "indicativo_telefono_telefono_2",
+          "longitud": 20
+        },
+        {
+          "orden": 94,
+          "seccion": "TELEFONOS",
+          "nombre": "Numero Telefono 2",
+          "campo": "numero_telefono_2",
+          "longitud": 201
+        },
+        {
+          "orden": 95,
+          "seccion": "TELEFONOS",
+          "nombre": "Tipo Telefono 2",
+          "campo": "tipo_telefono_2",
+          "longitud": 30
+        },
+        {
+          "orden": 96,
+          "seccion": "TELEFONOS",
+          "nombre": "Ciudad Telefono 2",
+          "campo": "ciudad_telefono_2",
+          "longitud": 30
+        },
+        {
+          "orden": 97,
+          "seccion": "TELEFONOS",
+          "nombre": "Departamento Telefono 2",
+          "campo": "departamento_telefono_2",
+          "longitud": 30
+        },
+        {
+          "orden": 98,
+          "seccion": "TELEFONOS",
+          "nombre": "Codigo DANE ciudad Telefono 2",
+          "campo": "codigo_dane_ciudad_telefono_2",
+          "longitud": 20
+        },
+        {
+          "orden": 99,
+          "seccion": "TELEFONOS",
+          "nombre": "Codigo DANE departamento Telefono 2",
+          "campo": "codigo_dane_departamento_telefono_2",
+          "longitud": 2
+        },
+        {
+          "orden": 100,
+          "seccion": "TELEFONOS",
+          "nombre": "Fecha ultima actualizacion Telefono 2",
+          "campo": "fecha_ultima_actualizacion_telefono_2",
+          "longitud": 10
+        },
+        {
+          "orden": 101,
+          "seccion": "TELEFONOS",
+          "nombre": "Numero de entidades reporta Telefono 2",
+          "campo": "numero_de_entidades_reporta_telefono_2",
+          "longitud": 11
+        },
+        {
+          "orden": 102,
+          "seccion": "TELEFONOS",
+          "nombre": "Fuente Telefono 2",
+          "campo": "fuente_telefono_2",
+          "longitud": 30
+        },
+        {
+          "orden": 103,
+          "seccion": "TELEFONOS",
+          "nombre": "Indicativo telefono Telefono 3",
+          "campo": "indicativo_telefono_telefono_3",
+          "longitud": 20
+        },
+        {
+          "orden": 104,
+          "seccion": "TELEFONOS",
+          "nombre": "Numero Telefono 3",
+          "campo": "numero_telefono_3",
+          "longitud": 201
+        },
+        {
+          "orden": 105,
+          "seccion": "TELEFONOS",
+          "nombre": "Tipo Telefono 3",
+          "campo": "tipo_telefono_3",
+          "longitud": 30
+        },
+        {
+          "orden": 106,
+          "seccion": "TELEFONOS",
+          "nombre": "Ciudad Telefono 3",
+          "campo": "ciudad_telefono_3",
+          "longitud": 30
+        },
+        {
+          "orden": 107,
+          "seccion": "TELEFONOS",
+          "nombre": "Departamento Telefono 3",
+          "campo": "departamento_telefono_3",
+          "longitud": 30
+        },
+        {
+          "orden": 108,
+          "seccion": "TELEFONOS",
+          "nombre": "Codigo DANE ciudad Telefono 3",
+          "campo": "codigo_dane_ciudad_telefono_3",
+          "longitud": 20
+        },
+        {
+          "orden": 109,
+          "seccion": "TELEFONOS",
+          "nombre": "Codigo DANE departamento Telefono 3",
+          "campo": "codigo_dane_departamento_telefono_3",
+          "longitud": 2
+        },
+        {
+          "orden": 110,
+          "seccion": "TELEFONOS",
+          "nombre": "Fecha ultima actualizacion Telefono 3",
+          "campo": "fecha_ultima_actualizacion_telefono_3",
+          "longitud": 10
+        },
+        {
+          "orden": 111,
+          "seccion": "TELEFONOS",
+          "nombre": "Numero de entidades reporta Telefono 3",
+          "campo": "numero_de_entidades_reporta_telefono_3",
+          "longitud": 11
+        },
+        {
+          "orden": 112,
+          "seccion": "TELEFONOS",
+          "nombre": "Fuente Telefono 3",
+          "campo": "fuente_telefono_3",
+          "longitud": 30
+        },
+        {
+          "orden": 113,
+          "seccion": "Contactabilidad telefono",
+          "nombre": "Mejor dia para la gestion telefono 1",
+          "campo": "mejor_dia_para_la_gestion_telefono_1",
+          "longitud": 256
+        },
+        {
+          "orden": 114,
+          "seccion": "Contactabilidad telefono",
+          "nombre": "Mejor hora para la gestion telefono 1",
+          "campo": "mejor_hora_para_la_gestion_telefono_1",
+          "longitud": 256
+        },
+        {
+          "orden": 115,
+          "seccion": "Contactabilidad telefono",
+          "nombre": "Mejor resultado ultimos 3 meses telefono 1",
+          "campo": "mejor_resultado_ultimos_3_meses_telefono_1",
+          "longitud": 256
+        },
+        {
+          "orden": 116,
+          "seccion": "Contactabilidad telefono",
+          "nombre": "Mejor resultado ultimos 6 meses telefono 1",
+          "campo": "mejor_resultado_ultimos_6_meses_telefono_1",
+          "longitud": 256
+        },
+        {
+          "orden": 117,
+          "seccion": "Contactabilidad telefono",
+          "nombre": "Fuente gestion DF telefono 1",
+          "campo": "fuente_gestion_df_telefono_1",
+          "longitud": 256
+        },
+        {
+          "orden": 118,
+          "seccion": "Contactabilidad telefono",
+          "nombre": "Mejor dia para la gestion telefono 2",
+          "campo": "mejor_dia_para_la_gestion_telefono_2",
+          "longitud": 256
+        },
+        {
+          "orden": 119,
+          "seccion": "Contactabilidad telefono",
+          "nombre": "Mejor hora para la gestion telefono 2",
+          "campo": "mejor_hora_para_la_gestion_telefono_2",
+          "longitud": 256
+        },
+        {
+          "orden": 120,
+          "seccion": "Contactabilidad telefono",
+          "nombre": "Mejor resultado ultimos 3 meses telefono 2",
+          "campo": "mejor_resultado_ultimos_3_meses_telefono_2",
+          "longitud": 256
+        },
+        {
+          "orden": 121,
+          "seccion": "Contactabilidad telefono",
+          "nombre": "Mejor resultado ultimos 6 meses telefono 2",
+          "campo": "mejor_resultado_ultimos_6_meses_telefono_2",
+          "longitud": 256
+        },
+        {
+          "orden": 122,
+          "seccion": "Contactabilidad telefono",
+          "nombre": "Fuente gestion DF telefono 2",
+          "campo": "fuente_gestion_df_telefono_2",
+          "longitud": 256
+        },
+        {
+          "orden": 123,
+          "seccion": "Contactabilidad telefono",
+          "nombre": "Mejor dia para la gestion telefono 3",
+          "campo": "mejor_dia_para_la_gestion_telefono_3",
+          "longitud": 256
+        },
+        {
+          "orden": 124,
+          "seccion": "Contactabilidad telefono",
+          "nombre": "Mejor hora para la gestion telefono 3",
+          "campo": "mejor_hora_para_la_gestion_telefono_3",
+          "longitud": 256
+        },
+        {
+          "orden": 125,
+          "seccion": "Contactabilidad telefono",
+          "nombre": "Mejor resultado ultimos 3 meses telefono 3",
+          "campo": "mejor_resultado_ultimos_3_meses_telefono_3",
+          "longitud": 256
+        },
+        {
+          "orden": 126,
+          "seccion": "Contactabilidad telefono",
+          "nombre": "Mejor resultado ultimos 6 meses telefono 3",
+          "campo": "mejor_resultado_ultimos_6_meses_telefono_3",
+          "longitud": 256
+        },
+        {
+          "orden": 127,
+          "seccion": "Contactabilidad telefono",
+          "nombre": "Fuente gestion DF telefono 3",
+          "campo": "fuente_gestion_df_telefono_3",
+          "longitud": 256
+        },
+        {
+          "orden": 128,
+          "seccion": "DATOS ADICIONALES",
+          "nombre": "Numero  1",
+          "campo": "numero_1",
+          "longitud": 201
+        },
+        {
+          "orden": 129,
+          "seccion": "DATOS ADICIONALES",
+          "nombre": "Fecha ultima actualizacion  1",
+          "campo": "fecha_ultima_actualizacion_1_celular_1",
+          "longitud": 10
+        },
+        {
+          "orden": 130,
+          "seccion": "DATOS ADICIONALES",
+          "nombre": "Numero de entidades reporta  1",
+          "campo": "numero_de_entidades_reporta_1_celular_1",
+          "longitud": 11
+        },
+        {
+          "orden": 131,
+          "seccion": "DATOS ADICIONALES",
+          "nombre": "Fuente  1",
+          "campo": "fuente_1_celular_1",
+          "longitud": 30
+        },
+        {
+          "orden": 132,
+          "seccion": "DATOS ADICIONALES",
+          "nombre": "Correo  1",
+          "campo": "correo_1",
+          "longitud": 201
+        },
+        {
+          "orden": 133,
+          "seccion": "DATOS ADICIONALES",
+          "nombre": "Fecha ultima actualizacion  1",
+          "campo": "fecha_ultima_actualizacion_1_correo_1",
+          "longitud": 10
+        },
+        {
+          "orden": 134,
+          "seccion": "DATOS ADICIONALES",
+          "nombre": "Numero de entidades reporta  1",
+          "campo": "numero_de_entidades_reporta_1_correo_1",
+          "longitud": 11
+        },
+        {
+          "orden": 135,
+          "seccion": "DATOS ADICIONALES",
+          "nombre": "Fuente  1",
+          "campo": "fuente_1_correo_1",
+          "longitud": 30
+        },
+        {
+          "orden": 136,
+          "seccion": "DATOS ADICIONALES",
+          "nombre": "Numero  2",
+          "campo": "numero_2",
+          "longitud": 201
+        },
+        {
+          "orden": 137,
+          "seccion": "DATOS ADICIONALES",
+          "nombre": "Fecha ultima actualizacion  2",
+          "campo": "fecha_ultima_actualizacion_2_celular_2",
+          "longitud": 10
+        },
+        {
+          "orden": 138,
+          "seccion": "DATOS ADICIONALES",
+          "nombre": "Numero de entidades reporta  2",
+          "campo": "numero_de_entidades_reporta_2_celular_2",
+          "longitud": 11
+        },
+        {
+          "orden": 139,
+          "seccion": "DATOS ADICIONALES",
+          "nombre": "Fuente  2",
+          "campo": "fuente_2_celular_2",
+          "longitud": 30
+        },
+        {
+          "orden": 140,
+          "seccion": "DATOS ADICIONALES",
+          "nombre": "Correo  2",
+          "campo": "correo_2",
+          "longitud": 201
+        },
+        {
+          "orden": 141,
+          "seccion": "DATOS ADICIONALES",
+          "nombre": "Fecha ultima actualizacion  2",
+          "campo": "fecha_ultima_actualizacion_2_correo_2",
+          "longitud": 10
+        },
+        {
+          "orden": 142,
+          "seccion": "DATOS ADICIONALES",
+          "nombre": "Numero de entidades reporta  2",
+          "campo": "numero_de_entidades_reporta_2_correo_2",
+          "longitud": 11
+        },
+        {
+          "orden": 143,
+          "seccion": "DATOS ADICIONALES",
+          "nombre": "Fuente  2",
+          "campo": "fuente_2_correo_2",
+          "longitud": 30
+        },
+        {
+          "orden": 144,
+          "seccion": "Contactabilidad celular",
+          "nombre": "Mejor dia para la gestion celular 1",
+          "campo": "mejor_dia_para_la_gestion_celular_1",
+          "longitud": 256
+        },
+        {
+          "orden": 145,
+          "seccion": "Contactabilidad celular",
+          "nombre": "Mejor hora para la gestion celular 1",
+          "campo": "mejor_hora_para_la_gestion_celular_1",
+          "longitud": 256
+        },
+        {
+          "orden": 146,
+          "seccion": "Contactabilidad celular",
+          "nombre": "Mejor resultado ultimos 3 meses celular 1",
+          "campo": "mejor_resultado_ultimos_3_meses_celular_1",
+          "longitud": 256
+        },
+        {
+          "orden": 147,
+          "seccion": "Contactabilidad celular",
+          "nombre": "Mejor resultado ultimos 6 meses celular 1",
+          "campo": "mejor_resultado_ultimos_6_meses_celular_1",
+          "longitud": 256
+        },
+        {
+          "orden": 148,
+          "seccion": "Contactabilidad celular",
+          "nombre": "Fuente gestion DF telefono celular 1",
+          "campo": "fuente_gestion_df_telefono_celular_1",
+          "longitud": 256
+        },
+        {
+          "orden": 149,
+          "seccion": "Contactabilidad celular",
+          "nombre": "Mejor dia para la gestion celular 2",
+          "campo": "mejor_dia_para_la_gestion_celular_2",
+          "longitud": 256
+        },
+        {
+          "orden": 150,
+          "seccion": "Contactabilidad celular",
+          "nombre": "Mejor hora para la gestion celular 2",
+          "campo": "mejor_hora_para_la_gestion_celular_2",
+          "longitud": 256
+        },
+        {
+          "orden": 151,
+          "seccion": "Contactabilidad celular",
+          "nombre": "Mejor resultado ultimos 3 meses celular 2",
+          "campo": "mejor_resultado_ultimos_3_meses_celular_2",
+          "longitud": 256
+        },
+        {
+          "orden": 152,
+          "seccion": "Contactabilidad celular",
+          "nombre": "Mejor resultado ultimos 6 meses celular 2",
+          "campo": "mejor_resultado_ultimos_6_meses_celular_2",
+          "longitud": 256
+        },
+        {
+          "orden": 153,
+          "seccion": "Contactabilidad celular",
+          "nombre": "Fuente gestion DF telefono celular 2",
+          "campo": "fuente_gestion_df_telefono_celular_2",
+          "longitud": 256
+        },
+        {
+          "orden": 154,
+          "seccion": "Contactabilidad correo",
+          "nombre": "Mejor dia para la gestion correo 1",
+          "campo": "mejor_dia_para_la_gestion_correo_1",
+          "longitud": 256
+        },
+        {
+          "orden": 155,
+          "seccion": "Contactabilidad correo",
+          "nombre": "Mejor hora para la gestion correo 1",
+          "campo": "mejor_hora_para_la_gestion_correo_1",
+          "longitud": 256
+        },
+        {
+          "orden": 156,
+          "seccion": "Contactabilidad correo",
+          "nombre": "Mejor resultado ultimos 3 meses correo 1",
+          "campo": "mejor_resultado_ultimos_3_meses_correo_1",
+          "longitud": 256
+        },
+        {
+          "orden": 157,
+          "seccion": "Contactabilidad correo",
+          "nombre": "Mejor resultado ultimos 6 meses correo 1",
+          "campo": "mejor_resultado_ultimos_6_meses_correo_1",
+          "longitud": 256
+        },
+        {
+          "orden": 158,
+          "seccion": "Contactabilidad correo",
+          "nombre": "Fuente gestion DF telefono correo 1",
+          "campo": "fuente_gestion_df_telefono_correo_1",
+          "longitud": 256
+        },
+        {
+          "orden": 159,
+          "seccion": "Contactabilidad correo",
+          "nombre": "Mejor dia para la gestion correo 2",
+          "campo": "mejor_dia_para_la_gestion_correo_2",
+          "longitud": 256
+        },
+        {
+          "orden": 160,
+          "seccion": "Contactabilidad correo",
+          "nombre": "Mejor hora para la gestion correo 2",
+          "campo": "mejor_hora_para_la_gestion_correo_2",
+          "longitud": 256
+        },
+        {
+          "orden": 161,
+          "seccion": "Contactabilidad correo",
+          "nombre": "Mejor resultado ultimos 3 meses correo 2",
+          "campo": "mejor_resultado_ultimos_3_meses_correo_2",
+          "longitud": 256
+        },
+        {
+          "orden": 162,
+          "seccion": "Contactabilidad correo",
+          "nombre": "Mejor resultado ultimos 6 meses correo 2",
+          "campo": "mejor_resultado_ultimos_6_meses_correo_2",
+          "longitud": 256
+        },
+        {
+          "orden": 163,
+          "seccion": "Contactabilidad correo",
+          "nombre": "Fuente gestion DF telefono correo 2",
+          "campo": "fuente_gestion_df_telefono_correo_2",
+          "longitud": 256
+        }
+      ]
+    },
+    "OUT99": {
+      "tipo_archivo": "INCONSISTENCIA",
+      "sp": "sp_avanzado_inconsistencias",
+      "hoja": "Inconsistencias",
+      "total_columnas": 11,
+      "columnas": [
+        {
+          "orden": 1,
+          "seccion": null,
+          "nombre": "ID_SOLICITUD",
+          "campo": "id_solicitud",
+          "longitud": 100
+        },
+        {
+          "orden": 2,
+          "seccion": null,
+          "nombre": "ID_PLANTILLA",
+          "campo": "id_plantilla",
+          "longitud": 256
+        },
+        {
+          "orden": 3,
+          "seccion": null,
+          "nombre": "TIPO_ID",
+          "campo": "tipo_id",
+          "longitud": 30
+        },
+        {
+          "orden": 4,
+          "seccion": null,
+          "nombre": "NUMERO_ID",
+          "campo": "numero_id",
+          "longitud": 20
+        },
+        {
+          "orden": 5,
+          "seccion": null,
+          "nombre": "NOMBRE_COMPLETO",
+          "campo": "nombre_completo",
+          "longitud": 200
+        },
+        {
+          "orden": 6,
+          "seccion": null,
+          "nombre": "NOMBRE_ENTIDAD",
+          "campo": "nombre_entidad",
+          "longitud": 256
+        },
+        {
+          "orden": 7,
+          "seccion": null,
+          "nombre": "FECHA_EXPEDICION",
+          "campo": "fecha_expedicion",
+          "longitud": 10
+        },
+        {
+          "orden": 8,
+          "seccion": null,
+          "nombre": "CIUDAD_EXPEDICION",
+          "campo": "ciudad_expedicion",
+          "longitud": 100
+        },
+        {
+          "orden": 9,
+          "seccion": null,
+          "nombre": "DEPARTAMENTO_EXPEDICION",
+          "campo": "departamento_expedicion",
+          "longitud": 100
+        },
+        {
+          "orden": 10,
+          "seccion": null,
+          "nombre": "ESTADO",
+          "campo": "estado",
+          "longitud": 100
+        },
+        {
+          "orden": 11,
+          "seccion": null,
+          "nombre": "CAUSAL",
+          "campo": "causal",
+          "longitud": 100
+        }
+      ]
+    },
+    "OUT2": {
+      "tipo_archivo": "SIN_DATOS",
+      "sp": "sp_avanzado_sin_datos",
+      "hoja": "Sin datos de ubicaci\u00f3n",
+      "total_columnas": 14,
+      "columnas": [
+        {
+          "orden": 1,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Tipo id",
+          "campo": "tipo_id",
+          "longitud": 30
+        },
+        {
+          "orden": 2,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Numero id",
+          "campo": "numero_id",
+          "longitud": 20
+        },
+        {
+          "orden": 3,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Primer apellido",
+          "campo": "primer_apellido",
+          "longitud": 100
+        },
+        {
+          "orden": 4,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Segundo apellido",
+          "campo": "segundo_apellido",
+          "longitud": 100
+        },
+        {
+          "orden": 5,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Primer nombre",
+          "campo": "primer_nombre",
+          "longitud": 100
+        },
+        {
+          "orden": 6,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Segundo nombre",
+          "campo": "segundo_nombre",
+          "longitud": 100
+        },
+        {
+          "orden": 7,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Nombre completo",
+          "campo": "nombre_completo",
+          "longitud": 200
+        },
+        {
+          "orden": 8,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Fecha expedicion",
+          "campo": "fecha_expedicion",
+          "longitud": 10
+        },
+        {
+          "orden": 9,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Ciudad expedicion",
+          "campo": "ciudad_expedicion",
+          "longitud": 100
+        },
+        {
+          "orden": 10,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Departamento expedicion",
+          "campo": "departamento_expedicion",
+          "longitud": 100
+        },
+        {
+          "orden": 11,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Genero",
+          "campo": "genero",
+          "longitud": 508
+        },
+        {
+          "orden": 12,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Rango edad",
+          "campo": "rango_edad",
+          "longitud": 25
+        },
+        {
+          "orden": 13,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "CIIU",
+          "campo": "ciiu",
+          "longitud": 20
+        },
+        {
+          "orden": 14,
+          "seccion": "DATOS DE IDENTIFICACION",
+          "nombre": "Actividad economica",
+          "campo": "actividad_economica",
+          "longitud": 500
+        }
+      ]
+    }
+  }
+}

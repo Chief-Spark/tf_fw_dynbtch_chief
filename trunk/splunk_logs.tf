@@ -62,6 +62,31 @@ resource "aws_cloudwatch_log_group" "glue_output_merge_error" {
   tags              = local.combined_tags
 }
 
+# Job output-merge-xlsx (modo Excel): --custom-logGroup-prefix = "${resource_prefix}-glue-output-merge-xlsx"
+resource "aws_cloudwatch_log_group" "glue_output_merge_xlsx_output" {
+  name              = "${local.resource_prefix}-glue-output-merge-xlsx/output"
+  retention_in_days = 14
+  tags              = local.combined_tags
+}
+
+resource "aws_cloudwatch_log_group" "glue_output_merge_xlsx_error" {
+  name              = "${local.resource_prefix}-glue-output-merge-xlsx/error"
+  retention_in_days = 14
+  tags              = local.combined_tags
+}
+
+# Job alistamiento (CSV -> Excel): --custom-logGroup-prefix = "${resource_prefix}-glue-alistamiento"
+resource "aws_cloudwatch_log_group" "glue_alistamiento_output" {
+  name              = "${local.resource_prefix}-glue-alistamiento/output"
+  retention_in_days = 14
+  tags              = local.combined_tags
+}
+
+resource "aws_cloudwatch_log_group" "glue_alistamiento_error" {
+  name              = "${local.resource_prefix}-glue-alistamiento/error"
+  retention_in_days = 14
+  tags              = local.combined_tags
+}
 # =============================================================================
 # LOG GROUP - Step Function
 # NOTA: La SFN STANDARD no puede habilitar logging_configuration debido a
@@ -115,6 +140,15 @@ resource "aws_cloudwatch_log_subscription_filter" "lambda_sp_status_updater_to_s
   destination_arn = local.splunk_kinesis_stream_arn
 }
 
+resource "aws_cloudwatch_log_subscription_filter" "lambda_cluster_manager_to_splunk" {
+  count           = var.splunk_logs_enabled ? 1 : 0
+  name            = "prcs-batch-CloudWatchLogsSubscriptionFilter-fwdynbtch-lambda-cluster-manager"
+  role_arn        = local.splunk_cwl_role_arn
+  log_group_name  = "/aws/lambda/${module.lambda_dynamic_batch_cluster_manager.function_name}"
+  filter_pattern  = ""
+  destination_arn = local.splunk_kinesis_stream_arn
+}
+
 resource "aws_cloudwatch_log_subscription_filter" "lambda_notifier_to_splunk" {
   count           = var.splunk_logs_enabled ? 1 : 0
   name            = "prcs-batch-CloudWatchLogsSubscriptionFilter-fwdynbtch-lambda-notifier"
@@ -160,6 +194,42 @@ resource "aws_cloudwatch_log_subscription_filter" "glue_output_merge_error_to_sp
   name            = "prcs-batch-CloudWatchLogsSubscriptionFilter-fwdynbtch-glue-output-merge-error"
   role_arn        = local.splunk_cwl_role_arn
   log_group_name  = aws_cloudwatch_log_group.glue_output_merge_error.name
+  filter_pattern  = ""
+  destination_arn = local.splunk_kinesis_stream_arn
+}
+
+resource "aws_cloudwatch_log_subscription_filter" "glue_output_merge_xlsx_output_to_splunk" {
+  count           = var.splunk_logs_enabled ? 1 : 0
+  name            = "prcs-batch-CloudWatchLogsSubscriptionFilter-fwdynbtch-glue-output-merge-xlsx-output"
+  role_arn        = local.splunk_cwl_role_arn
+  log_group_name  = aws_cloudwatch_log_group.glue_output_merge_xlsx_output.name
+  filter_pattern  = ""
+  destination_arn = local.splunk_kinesis_stream_arn
+}
+
+resource "aws_cloudwatch_log_subscription_filter" "glue_output_merge_xlsx_error_to_splunk" {
+  count           = var.splunk_logs_enabled ? 1 : 0
+  name            = "prcs-batch-CloudWatchLogsSubscriptionFilter-fwdynbtch-glue-output-merge-xlsx-error"
+  role_arn        = local.splunk_cwl_role_arn
+  log_group_name  = aws_cloudwatch_log_group.glue_output_merge_xlsx_error.name
+  filter_pattern  = ""
+  destination_arn = local.splunk_kinesis_stream_arn
+}
+
+resource "aws_cloudwatch_log_subscription_filter" "glue_alistamiento_output_to_splunk" {
+  count           = var.splunk_logs_enabled ? 1 : 0
+  name            = "prcs-batch-CloudWatchLogsSubscriptionFilter-fwdynbtch-glue-alistamiento-output"
+  role_arn        = local.splunk_cwl_role_arn
+  log_group_name  = aws_cloudwatch_log_group.glue_alistamiento_output.name
+  filter_pattern  = ""
+  destination_arn = local.splunk_kinesis_stream_arn
+}
+
+resource "aws_cloudwatch_log_subscription_filter" "glue_alistamiento_error_to_splunk" {
+  count           = var.splunk_logs_enabled ? 1 : 0
+  name            = "prcs-batch-CloudWatchLogsSubscriptionFilter-fwdynbtch-glue-alistamiento-error"
+  role_arn        = local.splunk_cwl_role_arn
+  log_group_name  = aws_cloudwatch_log_group.glue_alistamiento_error.name
   filter_pattern  = ""
   destination_arn = local.splunk_kinesis_stream_arn
 }

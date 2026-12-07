@@ -269,6 +269,62 @@ variable "redshift_targets" {
 }
 
 # =====================================================================
+# EMR Serverless - Registro de destinos (opt-in)
+# =====================================================================
+# Mapa opcional de aplicaciones EMR Serverless YA EXISTENTES (creadas por otro
+# repo/equipo). Se referencian por application_id y execution_role_arn; este repo
+# no crea la aplicación ni el rol de ejecución.
+#
+# - Si se deja vacío ({}), NINGÚN YAML puede usar pasos tipo 'emr' y el framework se
+#   comporta exactamente como antes (solo Redshift/Glue). Retrocompatibilidad total.
+# - Si se define, se serializa a la env var EMR_TARGETS de la Lambda builder y las claves
+#   de este mapa son los valores válidos de `emr_target` en los YAML.
+#
+# Campos por destino:
+#   application_id          : ID de la aplicación EMR Serverless (obligatorio).
+#   application_arn         : ARN de la aplicación (para permisos IAM). Opcional.
+#   execution_role_arn      : ARN del rol de ejecución del job (obligatorio). Se le hace PassRole.
+#   entry_point             : entryPoint por defecto del job Spark (ej. s3://.../main.py). Opcional.
+#   spark_submit_parameters : parámetros spark-submit por defecto. Opcional.
+#   assume_role_arn         : CROSS-ACCOUNT. Rol de la cuenta de la app EMR que la Step Function
+#                             asume (Credentials del Task state). Vacío = misma cuenta. Opcional.
+#   tags                    : tags del job (AppID, CostString, ...). Opcional.
+#   cloudwatch_logging_enabled / s3_log_uri : logs del job. Opcional.
+#   glue_catalog_id         : ID de cuenta del Glue Data Catalog (cross-account). Opcional.
+variable "emr_targets" {
+  description = <<-EOT
+    Registro opcional de destinos EMR Serverless (aplicaciones ya existentes).
+    Mapa nombre_destino => config. Vacío por defecto: no hay pasos EMR disponibles.
+  EOT
+  type = map(object({
+    application_id          = string
+    execution_role_arn      = string
+    application_arn         = optional(string, "")
+    entry_point             = optional(string, "")
+    spark_submit_parameters = optional(string, "")
+    # Cross-account: rol (en la cuenta de la aplicación EMR) que la Step Function asume.
+    assume_role_arn = optional(string, "")
+    # Tags enviados al job (ej. AppID, CostString exigidos por la organización).
+    tags = optional(map(string), {})
+    # Logging del job.
+    managed_persistence_enabled = optional(bool, false)
+    cloudwatch_logging_enabled  = optional(bool, false)
+    s3_log_uri                  = optional(string, "")
+    # Cuenta dueña del Glue Data Catalog (solo si el job lee tablas Glue cross-account).
+    glue_catalog_id = optional(string, "")
+  }))
+  default = {}
+
+  validation {
+    condition = alltrue([
+      for name, cfg in var.emr_targets :
+      cfg.application_id != "" && cfg.execution_role_arn != ""
+    ])
+    error_message = "Cada destino en emr_targets requiere application_id y execution_role_arn."
+  }
+}
+
+# =====================================================================
 
 variable "redshift_database_user" {
   description = "Nombre del usuario para la base de datos de Redshift"
@@ -371,6 +427,12 @@ variable "lambda_memory_send_email_log" {
   type        = number
 }
 
+variable "lambda_memory_cluster_manager" {
+  description = "Memory size de la lambda que enciende y apaga clusters Redshift"
+  type        = number
+  default     = 256
+}
+
 # Reserved concurrent executions global para todas las Lambdas
 variable "lambda_reserved_concurrency" {
   description = "Reserved concurrent executions global de las lambdas (5 por defecto segun modulo; -1 sin limite reservado)"
@@ -418,6 +480,12 @@ variable "lambda_timeout_error_log_file_generation" {
 variable "lambda_timeout_send_email_log" {
   description = "Timeout de la lambda Dynamic Batch Send Email Log"
   type        = number
+}
+
+variable "lambda_timeout_cluster_manager" {
+  description = "Timeout de la lambda que pide encender o apagar el cluster. La espera del estado la hace la Step Function con EventBridge."
+  type        = number
+  default     = 60
 }
 
 # Timeouts de tareas de Step Functions (en segundos)
@@ -589,6 +657,73 @@ variable "scheduled_batch_executions" {
     ])
     error_message = "hora_ejecucion debe tener formato HH:MM (24h, hora Colombia)."
   }
+}
+
+# -----------------------------------------------------------------------------
+# Compresion de salida (Glue output_merge -> ECS Fargate de tf_trnfr_kr)
+# -----------------------------------------------------------------------------
+# El cluster, la task definition y los roles viven en tf_trnfr_kr. Copiar
+# aqui los outputs zip_* de ese stack. Vacios: el Glue no lanza la task, y
+# un proceso con *.CARPETAPROCESOBATCH falla de forma explicita.
+
+variable "zip_ecs_cluster_arn" {
+  description = "ARN del cluster ECS donde corre la task de compresion (output zip_cluster_arn de tf_trnfr_kr)."
+  type        = string
+  default     = ""
+}
+
+variable "zip_ecs_task_definition_family" {
+  description = "Family de la task definition de compresion (output zip_task_definition_family). Sin revision: RunTask usa la ACTIVE mas reciente."
+  type        = string
+  default     = ""
+}
+
+variable "zip_ecs_container_name" {
+  description = "Nombre del contenedor dentro de la task definition de compresion."
+  type        = string
+  default     = "Kiro-Zip-container"
+}
+
+variable "zip_ecs_task_role_arn" {
+  description = "Task role que el Glue debe poder pasar a ECS (output zip_task_role_arn)."
+  type        = string
+  default     = ""
+}
+
+variable "zip_ecs_execution_role_arn" {
+  description = "Execution role que el Glue debe poder pasar a ECS (output zip_execution_role_arn)."
+  type        = string
+  default     = ""
+}
+
+variable "zip_ecs_subnet_ids" {
+  description = "Subredes de la task Fargate de compresion. Las mismas unzip_subnet_ids de tf_trnfr_kr."
+  type        = list(string)
+  default     = []
+}
+
+variable "zip_ecs_security_group_ids" {
+  description = "Security groups de la task Fargate de compresion. Los mismos unzip_security_group_ids de tf_trnfr_kr."
+  type        = list(string)
+  default     = []
+}
+
+variable "zip_ecs_assign_public_ip" {
+  description = "ENABLED o DISABLED. DISABLED si la subnet sale por NAT o VPC endpoints."
+  type        = string
+  default     = "DISABLED"
+}
+
+variable "zip_staging_prefix" {
+  description = "Prefijo donde se arma el ZIP antes de publicarlo. DataSync no debe incluirlo. Tiene que coincidir con el lifecycle de tf_trnfr_kr."
+  type        = string
+  default     = "comprimidos_staging"
+}
+
+variable "zip_final_prefix" {
+  description = "Prefijo final del ZIP, el que DataSync debe incluir."
+  type        = string
+  default     = "comprimidos_salida"
 }
 
 # ---

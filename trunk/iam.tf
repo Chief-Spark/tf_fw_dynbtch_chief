@@ -164,6 +164,14 @@ resource "aws_iam_role_policy" "stored_procedure_status_updater_kms_s3" {
   policy = data.aws_iam_policy_document.common_kms_decrypt_s3.json
 }
 
+# La Lambda de encendido usa este rol: ya puede leer la Dynamo cifrada y
+# cerrar el task token. Estas policies agregan pause/resume y la cola de eventos.
+resource "aws_iam_role_policy" "stored_procedure_status_updater_cluster_power" {
+  name   = "${local.resource_prefix}-spstatupdtrClusterPowerPolicy"
+  role   = module.iam_dynamic_batch_stored_procedure_status_updater.role_name
+  policy = data.aws_iam_policy_document.cluster_manager_on_status_updater.json
+}
+
 # Step Functions
 module "iam_dynamic_batch_child_batch" {
   source               = "git::https://code.experian.local/scm/EUCES/eits-tf-aws-iam.git?ref=1.9.1"
@@ -213,6 +221,16 @@ resource "aws_iam_role_policy" "child_batch_redshift_targets_dynamic" {
   name   = "${local.resource_prefix}-chldbtchRedshiftTargetsPolicy"
   role   = module.iam_dynamic_batch_child_batch.role_name
   policy = data.aws_iam_policy_document.common_redshift_targets_dynamic.json
+}
+
+# Permisos IAM para destinos EMR Serverless (opt-in).
+# Solo se crea si var.emr_targets no está vacío; no afecta a los flujos Redshift/Glue.
+# El rol child_batch es quien ejecuta emr-serverless:startJobRun.sync desde la Step Function.
+resource "aws_iam_role_policy" "child_batch_emr_targets_dynamic" {
+  count  = length(var.emr_targets) > 0 ? 1 : 0
+  name   = "${local.resource_prefix}-chldbtchEmrTargetsPolicy"
+  role   = module.iam_dynamic_batch_child_batch.role_name
+  policy = data.aws_iam_policy_document.common_emr_targets_dynamic.json
 }
 
 # Cambiar nombre del módulo Main Batch
@@ -293,7 +311,8 @@ EOF
       data.aws_iam_policy_document.update_childbatch_sfn_task.json
     ],
     (var.business_table_name != "" && var.object_tracking_table_name != "") ? [data.aws_iam_policy_document.object_tracking_rw[0].json] : [],
-    var.business_table_name != "" ? [data.aws_iam_policy_document.glue_dynamic_business_destino_s3[0].json] : []
+    var.business_table_name != "" ? [data.aws_iam_policy_document.glue_dynamic_business_destino_s3[0].json] : [],
+    local.zip_ecs_iam_ready ? [data.aws_iam_policy_document.glue_zip_ecs[0].json] : []
   )
 }
 

@@ -174,3 +174,17 @@ HANDOFF_*.md
 
 # Tests (pendiente de versionar)
 tests/
+
+# Notas de desarrollo locales del alistamiento (no versionables)
+docs/desarrollo/Que-debe-hacer.md
+docs/desarrollo/despliegue-manual-alistamiento-dev.md
+docs/desarrollo/checklist-prueba-alistamiento.md
+docs/Cambios-al-Builder.md
+docs/Causales-y-Estados.png
+docs/Catalogo-TipoPuntosInteres.txt
+docs/datval617800-1001000006-2611.val
+docs/REC_DATOS.PRO_BATCH2_ESTADISTICAS.sql
+docs/Reconocer_Ampliado.xlsx
+docs/Guia-Despliegue-Final.md
+docs/sp_cargar_inc.sql
+docs/sp_cargar_validos.sql

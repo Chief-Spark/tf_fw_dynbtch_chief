@@ -10,7 +10,11 @@ from domain.models import FileInfo
 from domain.parsers import parse_filename
 from domain.schemas import StepFunctionEvent
 from domain.services.error_handling_service import ErrorHandlingService
-from domain.services.result_processor import ResultProcessor
+from domain.services.result_processor import (
+    ResultProcessor,
+    build_step_function_name,
+    resolve_execution_name,
+)
 from domain.services.step_function_definition_builder import (
     build_step_function_definition,
 )
@@ -56,8 +60,16 @@ def lambda_handler(event, context):
         logger.info("Procesando para: %s", full_path)
 
         file_info: FileInfo = parse_filename(full_path)
-        
+
         logger.info("File info: %s", file_info)
+
+        execution_name = resolve_execution_name(
+            file_info.product_id,
+            file_info.name_without_extension,
+            main_batch_uuid,
+            step_event.execution_name,
+        )
+        logger.info("Nombre de ejecución del proceso: %s", execution_name)
 
         # 2. Get and extract step function definition
         definition_key = f"{file_info.product_id}.yml"
@@ -73,7 +85,13 @@ def lambda_handler(event, context):
 
         # 3. Build the Step Function definition
         account_id = context.invoked_function_arn.split(":")[4]
-        step_function_name = f"{settings.stage}-{account_id}-Sfn-{settings.project_name}-{file_info.product_id}"
+        # Nombre único por ejecución: evita que una ejecución reutilice,
+        # actualice o elimine la Step Function de otra del mismo producto.
+        step_function_name = build_step_function_name(
+            f"{settings.stage}-{account_id}-Sfn-{settings.project_name}-{file_info.product_id}",
+            f"{file_info.client_id}{file_info.execution_id}",
+            main_batch_uuid,
+        )
 
         step_function_def = build_step_function_definition(
             step_function_name=step_function_name,
@@ -84,6 +102,9 @@ def lambda_handler(event, context):
             definition_key=definition_key,
             definition_bucket=settings.definition_bucket,
             glue_job_name=settings.glue_job_name,
+            cluster_manager_lambda_arn=settings.cluster_manager_lambda_arn,
+            alistamiento_glue_job_name=settings.alistamiento_glue_job_name,
+            glue_job_name_xlsx=settings.glue_job_name_xlsx,
         )
 
         # 4. Create or update the Step Function
@@ -104,7 +125,12 @@ def lambda_handler(event, context):
         logger.info("Step Function ARN: %s", step_function_arn)
 
         return result_processor.process_success(
-            context, file_info, task_token, main_batch_uuid, step_function_arn
+            context,
+            file_info,
+            task_token,
+            main_batch_uuid,
+            step_function_arn,
+            execution_name,
         )
 
     except Exception as e:

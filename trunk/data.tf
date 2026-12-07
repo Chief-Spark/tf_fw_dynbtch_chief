@@ -189,6 +189,86 @@ data "aws_iam_policy_document" "common_redshift_targets_dynamic" {
   }
 }
 
+# =====================================================================
+# EMR Serverless (opt-in) - permisos IAM dinámicos
+# =====================================================================
+# Genera statements SOLO para los destinos definidos en var.emr_targets. Si el mapa
+# está vacío, este documento no aporta statements y no altera los permisos existentes.
+# El rol child_batch es quien ejecuta emr-serverless:startJobRun.sync desde la Step
+# Function (patrón síncrono: también requiere GetJobRun para el polling de .sync).
+data "aws_iam_policy_document" "common_emr_targets_dynamic" {
+  # Cross-account: asumir el rol de la cuenta donde vive la aplicación EMR. Los permisos
+  # de EMR, events y PassRole de esos destinos los evalúa el rol remoto (assume_role_arn).
+  dynamic "statement" {
+    for_each = length(local.emr_targets_assume_role_arns) > 0 ? [1] : []
+    content {
+      sid       = "EMRServerlessAssumeCrossAccountRole"
+      effect    = "Allow"
+      actions   = ["sts:AssumeRole"]
+      resources = local.emr_targets_assume_role_arns
+    }
+  }
+
+  # Acciones sobre las aplicaciones EMR Serverless (destinos de la misma cuenta).
+  dynamic "statement" {
+    for_each = length(local.emr_targets_same_account) > 0 ? [1] : []
+    content {
+      sid    = "EMRServerlessJobRun"
+      effect = "Allow"
+      actions = [
+        "emr-serverless:StartJobRun",
+        "emr-serverless:GetJobRun",
+        "emr-serverless:CancelJobRun",
+        "emr-serverless:GetApplication",
+        "emr-serverless:StartApplication",
+        "emr-serverless:TagResource"
+      ]
+      # Si se definieron application_arn se acotan los recursos; si no, se restringe
+      # por región/cuenta a cualquier aplicación/job-run de EMR Serverless.
+      resources = length(local.emr_targets_application_arns) > 0 ? concat(
+        local.emr_targets_application_arns,
+        [for arn in local.emr_targets_application_arns : "${arn}/jobruns/*"]
+        ) : [
+        "arn:aws:emr-serverless:${var.region}:${local.account_id}:/applications/*"
+      ]
+    }
+  }
+
+  # Regla administrada de EventBridge que Step Functions usa para el patrón .sync
+  # (espera a que el job termine). Sin esto el estado startJobRun.sync falla por permisos.
+  dynamic "statement" {
+    for_each = length(local.emr_targets_same_account) > 0 ? [1] : []
+    content {
+      sid    = "EMRServerlessSyncEventsRule"
+      effect = "Allow"
+      actions = [
+        "events:PutTargets",
+        "events:PutRule",
+        "events:DescribeRule"
+      ]
+      resources = [
+        "arn:aws:events:${var.region}:${local.account_id}:rule/StepFunctionsGetEventsForEMRServerlessJobRule"
+      ]
+    }
+  }
+
+  # PassRole del execution role del job (requerido por StartJobRun).
+  dynamic "statement" {
+    for_each = length(local.emr_targets_execution_role_arns) > 0 ? [1] : []
+    content {
+      sid       = "EMRServerlessPassExecutionRole"
+      effect    = "Allow"
+      actions   = ["iam:PassRole"]
+      resources = local.emr_targets_execution_role_arns
+      condition {
+        test     = "StringEquals"
+        variable = "iam:PassedToService"
+        values   = ["emr-serverless.amazonaws.com"]
+      }
+    }
+  }
+}
+
 # Policy para KMS de DynamoDB (recursos ya existentes)
 data "aws_iam_policy_document" "common_kms_decrypt_dynamo" {
   statement {
@@ -247,6 +327,43 @@ data "aws_iam_policy_document" "object_tracking_rw" {
       "arn:aws:dynamodb:${var.region}:${data.aws_caller_identity.current.account_id}:table/${var.object_tracking_table_name}",
       "arn:aws:dynamodb:${var.region}:${data.aws_caller_identity.current.account_id}:table/${var.object_tracking_table_name}/index/*"
     ]
+  }
+}
+
+data "aws_iam_policy_document" "glue_zip_ecs" {
+  count = local.zip_ecs_iam_ready ? 1 : 0
+
+  statement {
+    sid    = "ZipEcsRunTask"
+    effect = "Allow"
+    actions = [
+      "ecs:RunTask"
+    ]
+    resources = [
+      "arn:aws:ecs:${var.region}:${data.aws_caller_identity.current.account_id}:task-definition/${var.zip_ecs_task_definition_family}:*"
+    ]
+    condition {
+      test     = "ArnEquals"
+      variable = "ecs:cluster"
+      values   = [var.zip_ecs_cluster_arn]
+    }
+  }
+
+  statement {
+    sid    = "ZipEcsPassRole"
+    effect = "Allow"
+    actions = [
+      "iam:PassRole"
+    ]
+    resources = [
+      var.zip_ecs_task_role_arn,
+      var.zip_ecs_execution_role_arn,
+    ]
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PassedToService"
+      values   = ["ecs-tasks.amazonaws.com"]
+    }
   }
 }
 
@@ -425,19 +542,95 @@ data "aws_iam_policy_document" "update_childbatch_sfn_task" {
 }
 
 # --- Permitir a Step Function invocar Lambda y Glue ---
+data "aws_iam_policy_document" "cluster_manager_sqs" {
+  statement {
+    sid    = "ConsumeClusterEventQueue"
+    effect = "Allow"
+    actions = [
+      "sqs:ReceiveMessage",
+      "sqs:DeleteMessage",
+      "sqs:GetQueueAttributes",
+      "sqs:ChangeMessageVisibility",
+    ]
+    resources = [aws_sqs_queue.redshift_cluster_events.arn]
+  }
+
+  dynamic "statement" {
+    for_each = length(local.redshift_cluster_event_topic_arns) > 0 ? [1] : []
+    content {
+      sid       = "ConfirmClusterEventSubscription"
+      effect    = "Allow"
+      actions   = ["sns:ConfirmSubscription"]
+      resources = local.redshift_cluster_event_topic_arns
+    }
+  }
+}
+
+data "aws_iam_policy_document" "cluster_manager_callback" {
+  statement {
+    sid    = "ReadAndDeleteClusterPowerWait"
+    effect = "Allow"
+    actions = [
+      "dynamodb:Query",
+      "dynamodb:GetItem",
+      "dynamodb:DeleteItem",
+    ]
+    resources = [
+      var.dynamo_logs_arn,
+      "${var.dynamo_logs_arn}/*",
+    ]
+  }
+}
+
+data "aws_iam_policy_document" "cluster_manager_on_status_updater" {
+  source_policy_documents = [
+    data.aws_iam_policy_document.cluster_manager_redshift.json,
+    data.aws_iam_policy_document.cluster_manager_callback.json,
+    data.aws_iam_policy_document.cluster_manager_sqs.json,
+  ]
+}
+
+data "aws_iam_policy_document" "cluster_manager_redshift" {
+  statement {
+    sid    = "SameAccountPauseResume"
+    effect = "Allow"
+    actions = [
+      "redshift:DescribeClusters",
+      "redshift:PauseCluster",
+      "redshift:ResumeCluster",
+    ]
+    resources = length(local.cluster_manager_same_account_arns) > 0 ? local.cluster_manager_same_account_arns : [
+      "arn:aws:redshift:${var.region}:${local.account_id}:cluster/*"
+    ]
+  }
+
+  dynamic "statement" {
+    for_each = length(local.redshift_targets_assume_role_arns) > 0 ? [1] : []
+    content {
+      sid       = "AssumeCrossAccountRedshiftRole"
+      effect    = "Allow"
+      actions   = ["sts:AssumeRole"]
+      resources = local.redshift_targets_assume_role_arns
+    }
+  }
+}
+
 data "aws_iam_policy_document" "childbatch_invoke_lambda" {
   statement {
     effect  = "Allow"
     actions = ["lambda:InvokeFunction"]
     resources = [
-      module.lambda_dynamic_batch_notifier.arn
+      module.lambda_dynamic_batch_notifier.arn,
+      module.lambda_dynamic_batch_cluster_manager.arn,
     ]
   }
   statement {
     effect  = "Allow"
     actions = ["glue:StartJobRun", "glue:GetJobRun", "glue:GetJobRuns", "glue:BatchStopJobRun"]
     resources = [
-      "arn:aws:glue:${var.region}:${local.account_id}:job/${local.resource_prefix}-dynamic-batch-output-merge"
+      "arn:aws:glue:${var.region}:${local.account_id}:job/${local.resource_prefix}-dynamic-batch-output-merge",
+      "arn:aws:glue:${var.region}:${local.account_id}:job/${local.resource_prefix}-dynamic-batch-output-merge-xlsx",
+      "arn:aws:glue:${var.region}:${local.account_id}:job/${local.resource_prefix}-dynamic-batch-alistamiento"
     ]
   }
 }
@@ -629,6 +822,31 @@ data "aws_iam_policy_document" "source_repository_bucket_policy" {
       ]
     }
   }
+
+  # Cross-account: execution roles de destinos EMR Serverless con assume_role_arn.
+  # El job Spark corre con este rol y lee insumos del source-repository.
+  dynamic "statement" {
+    for_each = length(local.emr_targets_xacct_execution_role_arns) > 0 ? [1] : []
+    content {
+      sid    = "AllowEmrTargetsCrossAccountRead"
+      effect = "Allow"
+      principals {
+        type        = "AWS"
+        identifiers = local.emr_targets_xacct_execution_role_arns
+      }
+      actions = [
+        "s3:GetObject",
+        "s3:GetObjectVersion",
+        "s3:ListBucket",
+        "s3:GetBucketLocation",
+        "s3:GetBucketVersioning"
+      ]
+      resources = [
+        local.s3_source_repository_arn,
+        "${local.s3_source_repository_arn}/*"
+      ]
+    }
+  }
 }
 
 # Bucket policy para result-repository: Permitir acceso a Redshift NEDA y roles externos
@@ -778,6 +996,53 @@ data "aws_iam_policy_document" "result_repository_bucket_policy" {
       ]
     }
   }
+
+  # Cross-account: execution roles de destinos EMR Serverless con assume_role_arn.
+  # El job Spark lee y escribe resultados en el result-repository.
+  dynamic "statement" {
+    for_each = length(local.emr_targets_xacct_execution_role_arns) > 0 ? [1] : []
+    content {
+      sid    = "AllowEmrTargetsCrossAccountRW"
+      effect = "Allow"
+      principals {
+        type        = "AWS"
+        identifiers = local.emr_targets_xacct_execution_role_arns
+      }
+      actions = [
+        "s3:GetObject",
+        "s3:GetObjectVersion",
+        "s3:PutObject",
+        "s3:PutObjectAcl",
+        "s3:PutObjectTagging",
+        "s3:ListBucket",
+        "s3:GetBucketLocation",
+        "s3:GetBucketVersioning"
+      ]
+      resources = [
+        local.s3_result_repository_arn,
+        "${local.s3_result_repository_arn}/*"
+      ]
+    }
+  }
+
+  # Spark borra la salida previa (mode overwrite) y sus archivos temporales; solo bajo emrTemp/.
+  dynamic "statement" {
+    for_each = length(local.emr_targets_xacct_execution_role_arns) > 0 ? [1] : []
+    content {
+      sid    = "AllowEmrTargetsCrossAccountTempDelete"
+      effect = "Allow"
+      principals {
+        type        = "AWS"
+        identifiers = local.emr_targets_xacct_execution_role_arns
+      }
+      actions = [
+        "s3:DeleteObject"
+      ]
+      resources = [
+        "${local.s3_result_repository_arn}/emrTemp/*"
+      ]
+    }
+  }
 }
 
 # Acceso del rol administrador a definition-repository y error-files
@@ -800,6 +1065,28 @@ data "aws_iam_policy_document" "administrator_bucket_access" {
       each.value,
       "${each.value}/*"
     ]
+  }
+
+  # Cross-account: execution roles de destinos EMR Serverless con assume_role_arn.
+  # El entry_point del job Spark se publica en scripts/ y sus JARs en jars/.
+  dynamic "statement" {
+    for_each = each.key == "definition" && length(local.emr_targets_xacct_execution_role_arns) > 0 ? [1] : []
+    content {
+      sid    = "AllowEmrTargetsCrossAccountArtifactsRead"
+      effect = "Allow"
+      principals {
+        type        = "AWS"
+        identifiers = local.emr_targets_xacct_execution_role_arns
+      }
+      actions = [
+        "s3:GetObject",
+        "s3:GetObjectVersion"
+      ]
+      resources = [
+        "${each.value}/scripts/*",
+        "${each.value}/jars/*"
+      ]
+    }
   }
 }
 

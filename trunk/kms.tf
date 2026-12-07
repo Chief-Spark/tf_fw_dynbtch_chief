@@ -41,6 +41,9 @@ module "kms" {
     # redshift_targets). Necesitan Decrypt/GenerateDataKey para COPY/UNLOAD sobre
     # los buckets del framework cifrados con esta KMS. Dinámico: N destinos.
     local.redshift_targets_assume_role_arns,
+    # Cross-account: execution roles de destinos EMR Serverless con assume_role_arn
+    # (el job Spark lee/escribe en los buckets del framework cifrados con esta KMS).
+    local.emr_targets_xacct_execution_role_arns,
     var.kms_key_users_additional
   )
 

@@ -38,6 +38,7 @@ El código fuente de las funciones Lambda se encuentra en el directorio `src/` d
 
 ```
 src/
+├── dynamicBatchAlistamiento/     # Glue job de alistamiento (CSV -> Excel, tras output_merge)
 ├── dynamicBatchBuilder/          # Constructor de Step Functions dinámicas
 ├── dynamicBatchNotifier/         # Sistema de notificaciones
 ├── dynamicBatchOutputMerge/      # Glue job de consolidación
