@@ -19,6 +19,9 @@ procesos:
     - step_name: "Carga de archivo de inconsistencias"
       step_procedure: bdm_datos.sp_cargar_inc
       step_description: "Carga del .inc generado por PESVNO"
+    - step_name: "Carga de archivo de repetidos"
+      step_procedure: bdm_datos.sp_cargar_dup
+      step_description: "Carga del .dup generado por PESVNO (opcional; alimenta DOC_REPETIDOS de Estadisticas)"
     - step_name: "Carga de archivo de parametros"
       step_procedure: bdm_datos.sp_cargar_par
       step_description: "Carga de archivo de parametros"
