@@ -1,0 +1,94 @@
+procesos:
+  directorio:
+    # Carpeta de salida en el result-repository. Debe ser IDENTICA (mayusculas
+    # incluidas) al ORIGEN de las filas OUT del CSV de Kiro: result-repository/PP1001000002
+    ruta: PP1001000002
+  niveles:
+  - nivel: 1
+    descripcion: "Carga de archivos de entrada"
+    procedimientos:
+    - step_name: "Carga de archivo de validos"
+      step_procedure: bdm_datos.sp_cargar_validos
+      step_description: "Carga del .val generado por PESVNO"
+    - step_name: "Carga de archivo de inconsistencias"
+      step_procedure: bdm_datos.sp_cargar_inc
+      step_description: "Carga del .inc generado por PESVNO"
+    - step_name: "Carga de base de entrada"
+      step_procedure: bdm_datos.sp_cargar_baseentrada
+      step_description: "Carga de base de entrada"
+    - step_name: "Carga de archivo de parametros"
+      step_procedure: bdm_datos.sp_cargar_par
+      step_description: "Carga de archivo de parametros"
+  # Niveles 2 a 5: un SP por nivel (con datos / sin datos / inconsistencias / estadisticas).
+  # Esquema bdm_tempo para las pruebas iniciales. Cada SP lee la tabla del .val (nivel 1)
+  # y al final hace el UNLOAD a mergeTemp/..._PP1001000002.OUT1, _PP1001000002.OUT2, _PP1001000002.OUT99 o _PP1001000002.OUT3.
+  - nivel: 2
+    descripcion: "Calculo Reconocer Avanzado - con datos de ubicacion (OUT1)"
+    procedimientos:
+    - step_name: "Calculo con datos de ubicacion"
+      step_procedure: bdm_tempo.sp_avanzado_con_datos
+      step_description: "Genera el resultado incluyendo datos de ubicacion y lo exporta a OUT1"
+  - nivel: 3
+    descripcion: "Calculo Reconocer Avanzado - sin datos de ubicacion (OUT2)"
+    procedimientos:
+    - step_name: "Calculo sin datos de ubicacion"
+      step_procedure: bdm_tempo.sp_avanzado_sin_datos
+      step_description: "Genera el resultado sin incluir datos de ubicacion y lo exporta a OUT2"
+  - nivel: 4
+    descripcion: "Calculo Reconocer Avanzado - inconsistencias (OUT99)"
+    procedimientos:
+    - step_name: "Calculo de inconsistencias"
+      step_procedure: bdm_tempo.sp_avanzado_inconsistencias
+      step_description: "Genera los registros que presentan inconsistencias y los exporta a OUT99"
+  # El SP de estadisticas no depende de los tres anteriores: recalcula la poblacion desde las tablas
+  # del .val, del .inc y mat_info_*. Alimenta la hoja "Estadisticas" (primera hoja del Excel).
+  - nivel: 5
+    descripcion: "Calculo Reconocer Avanzado - estadisticas de la hoja Estadisticas (OUT3)"
+    procedimientos:
+    - step_name: "Calculo de estadisticas"
+      step_procedure: bdm_tempo.sp_avanzado_estadisticas
+      step_description: "Calcula las cifras de la hoja Estadisticas (tabla y graficos) y las exporta a OUT3"
+  archivos:
+    obligatorios:
+    - .val
+    - .inc
+    - .BASEENTRADA
+    - .PAR
+  salidas:
+    aplica: true
+    carpetas:
+    # "origen" tiene que coincidir con el nombre que escriben los SP (UNLOAD).
+    # Carpetas de los SP, por ejemplo datval617800-1001000002-2610_PP1001000002.OUT1
+    # "formato: xlsx" en las cuatro: UnifyFilesGlueJob (output_merge) concatena OUT1, OUT2, OUT99 y OUT3
+    # como CSV en un prefijo intermedio (<ruta>_excel/) y AlistamientoGlueJob (alistamiento.py) los
+    # convierte y publica UN solo archivo <base>_PP1001000002.xlsx, lo copia al DESTINO de Business_Table
+    # y lo registra en ObjectTracking. Hojas del libro: Estadisticas (OUT3), con datos (OUT1),
+    # sin datos (OUT2) e inconsistencias (OUT99).
+    # Cada carpeta tiene su propio CSV (columnas distintas) y es una hoja distinta del libro.
+    # Lo que se repite son solo las banderas: "cabeceras: true" (la 1a linea de cada parte del
+    # UNLOAD es el encabezado, se deja uno solo) y "formato: xlsx" (las cuatro alimentan un mismo libro).
+    # OUT3 es opcional para el job: sin esta carpeta el Excel sale con las tres hojas de datos.
+    - origen: (PP1001000002)()(.OUT1)
+      cabeceras: true
+      formato: xlsx
+    - origen: (PP1001000002)()(.OUT2)
+      cabeceras: true
+      formato: xlsx
+    - origen: (PP1001000002)()(.OUT99)
+      cabeceras: true
+      formato: xlsx
+    - origen: (PP1001000002)()(.OUT3)
+      cabeceras: true
+      formato: xlsx
+    # Alistamiento: agrega el estado AlistamientoGlueJob despues de UnifyFilesGlueJob.
+    # Se necesitan las DOS cosas: "formato: xlsx" arriba (lo que lee el job de Glue) y este bloque
+    # (lo que lee el Builder para crear el paso). Con solo una de ellas no se genera el Excel.
+    # Requiere salidas.aplica: true, al menos una carpeta y la variable ALISTAMIENTO_GLUE_JOB_NAME
+    # en la Lambda Builder. La plantilla es obligatoria para el Builder, pero el job de Glue no la
+    # lee (los encabezados salen del esquema PP1001000002.json empaquetado en el wheel reconocer_excel).
+    alistamiento:
+      aplica: true
+      plantilla: Plantillas/ReconocerMaster/Avanzado.json
+metadata:
+  proceso: PP1001000002
+  descripcion: 'Reconocer Avanzado (codigo 1001000002). Insumos validados por PESVNO (.val, .inc) + .PAR y .BASEENTRADA. Carpetas de salida PP1001000002.OUT1, PP1001000002.OUT2, PP1001000002.OUT99 y PP1001000002.OUT3 (estadisticas). Entrega un unico Excel (alistamiento) con las hojas Estadisticas, con datos, sin datos e inconsistencias.'

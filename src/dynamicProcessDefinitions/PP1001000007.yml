@@ -1,0 +1,116 @@
+procesos:
+  # Destino EMR por defecto de los pasos "tipo: emr" de este proceso.
+  # Lo resuelve el framework desde el registro emr_targets de Terraform
+  # (NO se hardcodean application_id ni ARNs en el .yml).
+  # CONTACTDATASTDR_EXEC: rol de ejecucion propio de Reconocer y JARs en definition-repository/jars/.
+  # Para volver al rol de infra basta con poner CONTACTDATASTDR (aqui y en el nivel 3).
+  emr_target: CONTACTDATASTDR_EXEC
+  directorio:
+    # Carpeta de salida en el result-repository. Debe ser IDENTICA (mayusculas
+    # incluidas) al ORIGEN de las filas OUT del CSV de Kiro: result-repository/PP1001000007
+    ruta: PP1001000007
+  niveles:
+  - nivel: 1
+    descripcion: "Carga de archivos de entrada"
+    procedimientos:
+    - step_name: "Carga de archivo de validos"
+      step_procedure: bdm_datos.sp_cargar_validos
+      step_description: "Carga del .val generado por PESVNO"
+    - step_name: "Carga de archivo de inconsistencias"
+      step_procedure: bdm_datos.sp_cargar_inc
+      step_description: "Carga del .inc generado por PESVNO"
+    - step_name: "Carga de archivo de parametros"
+      step_procedure: bdm_datos.sp_cargar_par
+      step_description: "Carga de archivo de parametros"
+  # Nivel 2: SP exclusivo de Validacion (reemplaza a bdm_datos.sp_cargar_baseentrada). Necesita la
+  # tabla del .val del nivel 1. Carga el .BASEENTRADA (10 columnas), marca en_val contra el .val y hace
+  # UNLOAD Parquet de las direcciones a result-repository/emrTemp/PP1001000007/<paquete>/entrada/.
+  - nivel: 2
+    descripcion: "Carga de base de entrada y cruce con el .val"
+    procedimientos:
+    - step_name: "Carga de base de entrada de Validacion"
+      step_procedure: bdm_tempo.sp_validacion_cargar_baseentrada
+      step_description: "Carga del .BASEENTRADA, cruce con el .val y UNLOAD de direcciones para EMR"
+  # Nivel 3: estandarizacion en EMR Serverless. entry_point y spark_submit_parameters (JARs y
+  # spark.reconocer.bucket) salen de emr_targets.CONTACTDATASTDR_EXEC; no se repiten aqui porque
+  # spark_submit_parameters en el .yml reemplaza por completo al del destino.
+  - nivel: 3
+    descripcion: "Estandarizacion de direcciones"
+    procedimientos:
+    - step_name: "Estandarizar direcciones"
+      tipo: emr
+      emr_target: CONTACTDATASTDR_EXEC
+      step_description: "Estandariza las direcciones de entrada/ y escribe salida/ en Parquet"
+      entry_point_arguments:
+      - "--entrada"
+      - "emrTemp/{product_id}/{package_id}/entrada/"
+      - "--salida"
+      - "emrTemp/{product_id}/{package_id}/salida/"
+  # Nivel 4: COPY del Parquet de salida/ del EMR a bdm_tempo.<pp>_<solicitud>_dir_std (similitud de direcciones).
+  - nivel: 4
+    descripcion: "Carga de la estandarizacion de direcciones"
+    procedimientos:
+    - step_name: "Carga de direcciones estandarizadas"
+      step_procedure: bdm_tempo.sp_validacion_cargar_estandarizacion
+      step_description: "Carga la salida del EMR (similitud y posicion de la direccion) en Redshift"
+  # Niveles 5 a 8: un SP por nivel (con datos / sin datos / inconsistencias / estadisticas).
+  # Cada SP lee la tabla del .val (nivel 1) y al final hace el UNLOAD a
+  # mergeTemp/..._PP1001000007.OUT1, _PP1001000007.OUT2, _PP1001000007.OUT99 o _PP1001000007.OUT3.
+  # El de con datos tambien lee la base de entrada (nivel 2) y la tabla del nivel 4.
+  - nivel: 5
+    descripcion: "Calculo Reconocer Validacion - con datos de ubicacion (OUT1)"
+    procedimientos:
+    - step_name: "Calculo con datos de ubicacion"
+      step_procedure: bdm_tempo.sp_validacion_con_datos
+      step_description: "Genera el resultado incluyendo datos de ubicacion y lo exporta a OUT1"
+  - nivel: 6
+    descripcion: "Calculo Reconocer Validacion - sin datos de ubicacion (OUT2)"
+    procedimientos:
+    - step_name: "Calculo sin datos de ubicacion"
+      step_procedure: bdm_tempo.sp_validacion_sin_datos
+      step_description: "Genera el resultado sin incluir datos de ubicacion y lo exporta a OUT2"
+  - nivel: 7
+    descripcion: "Calculo Reconocer Validacion - inconsistencias (OUT99)"
+    procedimientos:
+    - step_name: "Calculo de inconsistencias"
+      step_procedure: bdm_tempo.sp_validacion_inconsistencias
+      step_description: "Genera los registros que presentan inconsistencias y los exporta a OUT99"
+  # El SP de estadisticas no depende de los tres anteriores: recalcula la poblacion desde las tablas
+  # del .val, del .inc y mat_info_*. Alimenta la hoja "Estadisticas" (primera hoja del Excel).
+  - nivel: 8
+    descripcion: "Calculo Reconocer Validacion - estadisticas de la hoja Estadisticas (OUT3)"
+    procedimientos:
+    - step_name: "Calculo de estadisticas"
+      step_procedure: bdm_tempo.sp_validacion_estadisticas
+      step_description: "Calcula las cifras de la hoja Estadisticas (tabla y graficos) y las exporta a OUT3"
+  archivos:
+    obligatorios:
+    - .val
+    - .inc
+    - .BASEENTRADA
+    - .PAR
+  salidas:
+    aplica: true
+    carpetas:
+    # "origen" tiene que coincidir con el nombre que escriben los SP (UNLOAD).
+    # "formato: xlsx" en las cuatro: UnifyFilesGlueJob (output_merge) las concatena y
+    # AlistamientoGlueJob (alistamiento.py) publica UN solo <base>_PP1001000007.xlsx.
+    - origen: (PP1001000007)()(.OUT1)
+      cabeceras: true
+      formato: xlsx
+    - origen: (PP1001000007)()(.OUT2)
+      cabeceras: true
+      formato: xlsx
+    - origen: (PP1001000007)()(.OUT99)
+      cabeceras: true
+      formato: xlsx
+    - origen: (PP1001000007)()(.OUT3)
+      cabeceras: true
+      formato: xlsx
+    # Alistamiento: agrega el estado AlistamientoGlueJob despues de UnifyFilesGlueJob.
+    alistamiento:
+      aplica: true
+      plantilla: Plantillas/ReconocerMaster/Validacion.json
+metadata:
+  proceso: PP1001000007
+  descripcion: 'Reconocer Validacion (codigo 1001000007). Insumos validados por PESVNO (.val, .inc) + .PAR y .BASEENTRADA. Nivel 2: SP exclusivo de base de entrada con cruce .val y UNLOAD Parquet. Nivel 3: estandarizacion de direcciones en EMR Serverless (emr_target CONTACTDATASTDR). Carpetas de salida PP1001000007.OUT1, OUT2, OUT99 y OUT3. Entrega un unico Excel (alistamiento).'
