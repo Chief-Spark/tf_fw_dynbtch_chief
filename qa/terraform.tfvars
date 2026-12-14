@@ -92,27 +92,26 @@ redshift_targets = {
 }
 
 # =====================================================================
-# EMR Serverless (opt-in) - registro de destinos. Descomentar cuando exista la app.
+# EMR Serverless (opt-in) - registro de destinos.
 # La app EMR y su execution role los crea otro repo/equipo (aqui solo se referencian).
 # Las claves son los valores validos de `emr_target` en los YML.
 # Si la app vive en OTRA cuenta (cuenta fw qa = 124355679563), definir assume_role_arn:
 # la Step Function asume ese rol (trust a child_batch, permisos EMR + events + PassRole).
 # =====================================================================
-# emr_targets = {
-#   CONTACTDATASTDR = {
-#     application_id     = "<APPLICATION_ID_QA>"
-#     application_arn    = "arn:aws:emr-serverless:us-east-1:<CUENTA_EMR>:/applications/<APPLICATION_ID_QA>"
-#     execution_role_arn = "arn:aws:iam::<CUENTA_EMR>:role/<ROL_EJECUCION_EMR>"
-#     assume_role_arn    = "arn:aws:iam::<CUENTA_EMR>:role/<ROL_CROSS_ACCOUNT_EMR>"  # solo cross-account
-#     entry_point        = "s3://<BUCKET_ARTEFACTOS>/contactdatastdr/main.py"
-#     tags = {
-#       AppID      = "<APP_ID>"
-#       CostString = "<COST_STRING>"
-#     }
-#     cloudwatch_logging_enabled = true
-#     # glue_catalog_id          = "<CUENTA_GLUE_CATALOG>"  # solo si el job lee tablas Glue
-#   }
-# }
+emr_targets = {
+  # Estandarizacion de direcciones de Validacion (PP1001000007), mismo destino que DEV.
+  # App de infra en la cuenta Reconocer QA (667397050561). Roles puente y de ejecucion: tf_rcncr_ws5_infra (SLCOPRBA-2531).
+  # El script, los JARs y similitud_direcciones.py se suben a mano al bucket de definiciones de QA.
+  CONTACTDATASTDR_EXEC = {
+    application_id              = "00g9u18di8r9tc09"
+    application_arn             = "arn:aws:emr-serverless:us-east-1:667397050561:/applications/00g9u18di8r9tc09"
+    execution_role_arn          = "arn:aws:iam::667397050561:role/BURoleFor-qa-667397050561-rcncr-ws5-fwdynbtch-emr-exec"
+    assume_role_arn             = "arn:aws:iam::667397050561:role/BURoleFor-qa-667397050561-rcncr-ws5-fwdynbtch-emr-xacct"
+    entry_point                 = "s3://qa-124355679563-fwdynbtch-dynamic-batch-definition-repository/scripts/estandarizar_direcciones.py"
+    spark_submit_parameters     = "--conf spark.jars=s3://qa-124355679563-fwdynbtch-dynamic-batch-definition-repository/jars/address-standardization-j17-1.1.3.jar,s3://qa-124355679563-fwdynbtch-dynamic-batch-definition-repository/jars/jackson-databind-2.18.9.jar,s3://qa-124355679563-fwdynbtch-dynamic-batch-definition-repository/jars/jackson-core-2.18.9.jar,s3://qa-124355679563-fwdynbtch-dynamic-batch-definition-repository/jars/jackson-annotations-2.18.9.jar --py-files s3://qa-124355679563-fwdynbtch-dynamic-batch-definition-repository/scripts/similitud_direcciones.py --conf spark.reconocer.bucket=qa-124355679563-fwdynbtch-dynamic-batch-result-repository"
+    managed_persistence_enabled = true
+  }
+}
 
 # Definicion de variables relacionadas a la tabla Dynamo de logs
 dynamo_logs_table_name = "eec-aws-us-eits-procesosbatch-qa-fwdynbtch_logs"
