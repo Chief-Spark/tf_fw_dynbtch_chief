@@ -32,7 +32,7 @@ procesos:
     descripcion: "Carga de base de entrada y cruce con el .val"
     procedimientos:
     - step_name: "Carga de base de entrada de Validacion"
-      step_procedure: bdm_tempo.sp_validacion_cargar_baseentrada
+      step_procedure: bdm_datos.sp_validacion_cargar_baseentrada
       step_description: "Carga del .BASEENTRADA, cruce con el .val y UNLOAD de direcciones para EMR"
   # Nivel 3: estandarizacion en EMR Serverless. entry_point y spark_submit_parameters (JARs y
   # spark.reconocer.bucket) salen de emr_targets.CONTACTDATASTDR_EXEC; no se repiten aqui porque
@@ -54,7 +54,7 @@ procesos:
     descripcion: "Carga de la estandarizacion de direcciones"
     procedimientos:
     - step_name: "Carga de direcciones estandarizadas"
-      step_procedure: bdm_tempo.sp_validacion_cargar_estandarizacion
+      step_procedure: bdm_datos.sp_validacion_cargar_estandarizacion
       step_description: "Carga la salida del EMR (similitud y posicion de la direccion) en Redshift"
   # Niveles 5 a 8: un SP por nivel (con datos / sin datos / inconsistencias / estadisticas).
   # Cada SP lee la tabla del .val (nivel 1) y al final hace el UNLOAD a
@@ -64,19 +64,19 @@ procesos:
     descripcion: "Calculo Reconocer Validacion - con datos de ubicacion (OUT1)"
     procedimientos:
     - step_name: "Calculo con datos de ubicacion"
-      step_procedure: bdm_tempo.sp_validacion_con_datos
+      step_procedure: bdm_datos.sp_validacion_con_datos
       step_description: "Genera el resultado incluyendo datos de ubicacion y lo exporta a OUT1"
   - nivel: 6
     descripcion: "Calculo Reconocer Validacion - sin datos de ubicacion (OUT2)"
     procedimientos:
     - step_name: "Calculo sin datos de ubicacion"
-      step_procedure: bdm_tempo.sp_validacion_sin_datos
+      step_procedure: bdm_datos.sp_validacion_sin_datos
       step_description: "Genera el resultado sin incluir datos de ubicacion y lo exporta a OUT2"
   - nivel: 7
     descripcion: "Calculo Reconocer Validacion - inconsistencias (OUT99)"
     procedimientos:
     - step_name: "Calculo de inconsistencias"
-      step_procedure: bdm_tempo.sp_validacion_inconsistencias
+      step_procedure: bdm_datos.sp_validacion_inconsistencias
       step_description: "Genera los registros que presentan inconsistencias y los exporta a OUT99"
   # El SP de estadisticas no depende de los tres anteriores: recalcula la poblacion desde las tablas
   # del .val, del .inc y mat_info_*. Alimenta la hoja "Estadisticas" (primera hoja del Excel).
@@ -84,7 +84,7 @@ procesos:
     descripcion: "Calculo Reconocer Validacion - estadisticas de la hoja Estadisticas (OUT3)"
     procedimientos:
     - step_name: "Calculo de estadisticas"
-      step_procedure: bdm_tempo.sp_validacion_estadisticas
+      step_procedure: bdm_datos.sp_validacion_estadisticas
       step_description: "Calcula las cifras de la hoja Estadisticas (tabla y graficos) y las exporta a OUT3"
   archivos:
     obligatorios:

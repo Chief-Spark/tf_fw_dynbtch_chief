@@ -29,19 +29,19 @@ procesos:
     descripcion: "Calculo Reconocer Avanzado - con datos de ubicacion (OUT1)"
     procedimientos:
     - step_name: "Calculo con datos de ubicacion"
-      step_procedure: bdm_tempo.sp_avanzado_con_datos
+      step_procedure: bdm_datos.sp_avanzado_con_datos
       step_description: "Genera el resultado incluyendo datos de ubicacion y lo exporta a OUT1"
   - nivel: 3
     descripcion: "Calculo Reconocer Avanzado - sin datos de ubicacion (OUT2)"
     procedimientos:
     - step_name: "Calculo sin datos de ubicacion"
-      step_procedure: bdm_tempo.sp_avanzado_sin_datos
+      step_procedure: bdm_datos.sp_avanzado_sin_datos
       step_description: "Genera el resultado sin incluir datos de ubicacion y lo exporta a OUT2"
   - nivel: 4
     descripcion: "Calculo Reconocer Avanzado - inconsistencias (OUT99)"
     procedimientos:
     - step_name: "Calculo de inconsistencias"
-      step_procedure: bdm_tempo.sp_avanzado_inconsistencias
+      step_procedure: bdm_datos.sp_avanzado_inconsistencias
       step_description: "Genera los registros que presentan inconsistencias y los exporta a OUT99"
   # El SP de estadisticas no depende de los tres anteriores: recalcula la poblacion desde las tablas
   # del .val, del .inc y mat_info_*. Alimenta la hoja "Estadisticas" (primera hoja del Excel).
@@ -49,7 +49,7 @@ procesos:
     descripcion: "Calculo Reconocer Avanzado - estadisticas de la hoja Estadisticas (OUT3)"
     procedimientos:
     - step_name: "Calculo de estadisticas"
-      step_procedure: bdm_tempo.sp_avanzado_estadisticas
+      step_procedure: bdm_datos.sp_avanzado_estadisticas
       step_description: "Calcula las cifras de la hoja Estadisticas (tabla y graficos) y las exporta a OUT3"
   archivos:
     obligatorios:
